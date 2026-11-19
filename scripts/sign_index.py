@@ -1,3 +1,6 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Nikola Jovicic
 """Sign the published index.json with moybyte-org/carts' review key.
 
 A console trusts a Python cart only from a reviewed index: one whose

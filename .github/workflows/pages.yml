@@ -60,6 +60,16 @@ jobs:
         with:
           source: ./
           destination: ./_site
+      # Last change to the published index: a console trusts a Python cart
+      # only from an index this key signed (scripts/sign_index.py).
+      - name: Sign the published index.json with the review key
+        if: steps.mirror.outputs.ready == 'true'
+        env:
+          MOYBYTE_REVIEW_KEY: ${{ secrets.MOYBYTE_REVIEW_KEY }}
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" _site
+          python3 -m pip install --quiet cryptography
+          python3 scripts/sign_index.py _site/index.json
       - uses: actions/upload-pages-artifact@v5
         if: steps.mirror.outputs.ready == 'true'
 

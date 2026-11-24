@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
-      # install.py and scripts/make_index.py are moy's installer and index
-      # maker (moy-spec's cartindex.py) pointed at this repository.
+      # install.py is moy's installer (moy-spec's cartindex.py) pointed at
+      # this repository; scripts/make_index.py is this repository's own.
       - uses: actions/checkout@v7
         with:
           repository: moybyte-org/moy-spec
@@ -55,3 +55,10 @@ jobs:
         run: |
           python -m py_compile install.py scripts/validate.py scripts/make_index.py scripts/pages.py scripts/store.py scripts/sign_index.py scripts/build.py scripts/jet_recipe.py moy-spec/cartindex.py
           python install.py --index index.json --list
+      # The committed index is what the index maker writes from it: a cart
+      # not built here keeps its entry, and the cover, listing and mirrors
+      # are read again from the repository.
+      - name: make_index.py runs on Python 3.8 and writes the committed index
+        run: |
+          python scripts/make_index.py
+          git diff --exit-code index.json

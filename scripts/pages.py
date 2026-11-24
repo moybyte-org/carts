@@ -19,9 +19,9 @@ README.md), and how to install it.
 
 A release asset's url is Moybyte's release bucket (validate.STORE,
 scripts/store.py), whose answers carry `Access-Control-Allow-Origin: *`; the
-index also names a second copy beside it, its "mirror" (moy-spec's
-cartindex.py says how the field works), at releases/<tag>/<asset>, which a
-browser console reads first. This writes those copies: each asset is taken
+index also names a second copy beside it, its "mirror" (scripts/make_index.py
+says how the field works), at releases/<tag>/<asset>, which a browser
+console reads first. This writes those copies: each asset is taken
 from a build of this checkout, DIR/<id>/<asset> (default build/dist, where
 scripts/build.py leaves them), or else downloaded from its url, and held to
 the index's size and sha256 either way; one that does not match is an

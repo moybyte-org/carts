@@ -9,7 +9,8 @@ and each node's direct thread, the newest first with what is unread, then
 Nodes and Radio. A thread is a chat: what other nodes sent on the left under
 the sender's name and signal, what was sent on the right with its state, a
 day's head where the thread crosses a day, and the field that sends at the
-foot. A message's details (Enter, or a tap) name its channel, signal and
+foot, a stop like any field until Enter opens its edit, where Enter sends.
+A message's details (Enter, or a tap) name its channel, signal and
 state; a failed message is sent again from them, and a heard one's
 Message opens its sender's thread over this one, which Back returns to,
 its draft as it was left. A direct thread

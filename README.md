@@ -25,7 +25,8 @@ From a checkout of this repository, `python3 install.py doom /path/to/sdcard/moy
 does the same (it runs moy's installer with this index). The installer
 downloads the cart, checks every file against its hash, and writes a ready
 cart folder. If a cart needs extra files, it shows you their licence and asks
-before downloading them. For a board without an SD card, install to a folder
+before downloading them. It installs what moy runs, Lua and compiled carts;
+a theme package is a Moybyte console's, which installs it with Get Carts. For a board without an SD card, install to a folder
 on your computer and copy the cart over with Moybyte's `tools/push_cart.py`.
 
 A Moybyte console installs from the same index with its Get Carts app. A
@@ -121,5 +122,11 @@ passed on the default branch or on a published release. `scripts/pages.py`
 downloads each release asset the index names and checks it against the
 index's size and sha256 before the site is built, and publishes Doom's WAD as
 above; an index ahead of its release leaves the site as it was until the
-release is published. `scripts/make_index.py` writes the index, mirrors
-included.
+release is published.
+
+`scripts/make_index.py` writes the index after `scripts/build.py`, mirrors
+included: an entry for each cart built here, from its `build/dist/<id>/build.json`,
+and the entry the index already has for each cart that is not. The index is
+Moybyte's store format, which a console's Get Carts reads; `moy install`
+reads its common fields. The script's docstring says where each field comes
+from.

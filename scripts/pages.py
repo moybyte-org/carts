@@ -10,7 +10,7 @@ step .github/workflows/pages.yml runs before it builds the site.
 A browser cannot read a GitHub release download, which sends no CORS header,
 and can read this repository's Pages site, which answers every file with
 `Access-Control-Allow-Origin: *`. So the index names a second copy of each
-release asset, its "mirror" (moy-spec's cartindex.py says how the field
+release asset, its "mirror" (scripts/make_index.py says how the field
 works), and a browser console fetches the cart from there. This writes those
 copies into the checkout at releases/<tag>/<asset>, and the site build
 publishes them with everything else. The release stays the canonical copy.

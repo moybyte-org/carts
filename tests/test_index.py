@@ -149,6 +149,28 @@ class Index(unittest.TestCase):
         for key in ("description", "genre", "tags"):
             self.assertNotIn(key, entry)
 
+    def test_the_api_level_and_nothing_else_of_moybyte(self):
+        self.manifest["moybyte"] = {"type": "app", "permissions": ["prefs"], "api": 3}
+        self.save()
+        entry = self.run_maker()
+        self.assertEqual(entry["moybyte"], {"api": 3})
+        keys = list(entry)
+        self.assertEqual(keys[keys.index("chips") + 1], "moybyte")
+        rep = validate.Report()
+        validate.check_schema({"version": 1, "name": "x", "home": validate.REPO_URL,
+                               "carts": [entry]}, rep)
+        self.assertEqual(rep.errors, [])
+        self.unbuild()
+        del self.manifest["moybyte"]["api"]
+        self.save()
+        self.assertNotIn("moybyte", self.run_maker())
+
+    def test_an_api_level_that_is_no_level_stops_the_index(self):
+        self.manifest["moybyte"] = {"api": "2"}
+        self.save()
+        with self.assertRaisesRegex(make_index.IndexProblem, "API level"):
+            make_index.write_index(self.root, log=lambda _msg: None)
+
     def test_an_external_mirror_is_cart_jsons_built_or_not(self):
         self.write("game.txt", b"The game.dat licence.\n")
         ext = {"path": "game.dat", "size": 4, "sha256": "d" * 64, "mirror": "files/blink/game.dat",

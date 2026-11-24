@@ -24,6 +24,11 @@ from a release, so they are read on every run, built or not:
   - the manifest's description, genre and tags (SPEC.md 3.7), after the name,
     each written as a host reads it -- a genre off the list or a tag off the
     rule dropped, a long description cut -- and left out when absent;
+  - the console API level the manifest names (`"moybyte": {"api": N}`), as
+    `"moybyte": {"api": N}` after the chips, which a console below it lists
+    as needing a newer firmware (moybyte's cart_index.newer_why); nothing
+    else of the manifest's `moybyte` object, and nothing when it names no
+    level;
   - an external file's "mirror", copied from its entry in cart.json: where
     the shelf's site serves the file bare (files/<id>/<path>), for a file whose
     licence lets this repository give it away. The external's "archive"
@@ -224,6 +229,28 @@ def with_listing(root, entry):
     return out
 
 
+def api_level(manifest):
+    """The console API level a manifest names (`moybyte.api`), or None."""
+    mb = manifest.get("moybyte")
+    return mb.get("api") if isinstance(mb, dict) else None
+
+
+def with_api(root, entry):
+    """`entry` with the API level its manifest names now, after its chips."""
+    path = os.path.join(root, "carts", entry["id"], "manifest.json")
+    level = api_level(_load(path)) if os.path.isfile(path) else None
+    out = {}
+    for key, value in entry.items():
+        if key == "moybyte":
+            continue
+        out[key] = value
+        if key == "chips" and level is not None:
+            out["moybyte"] = {"api": level}
+    if level is not None and "moybyte" not in out:
+        out["moybyte"] = {"api": level}
+    return out
+
+
 def with_mirror(entry, directory):
     """`entry` with every asset's mirror under `directory` (DIR/<tag>/<name>)."""
     entry = dict(entry)
@@ -340,7 +367,7 @@ def write_index(root=ROOT, log=print):
         else:
             log("%s: not built and not in the index; left out" % cart_id)
             continue
-        entry = with_listing(root, with_cover(root, entry))
+        entry = with_api(root, with_listing(root, with_cover(root, entry)))
         carts.append(with_mirror(with_external_mirrors(root, entry), MIRROR))
     index = {"version": INDEX_VERSION, "name": NAME, "home": HOME, "carts": carts}
     rep = Report()

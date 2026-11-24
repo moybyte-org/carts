@@ -10,7 +10,9 @@ Nodes and Radio. A thread is a chat: what other nodes sent on the left under
 the sender's name and signal, what was sent on the right with its state, a
 day's head where the thread crosses a day, and the field that sends at the
 foot. A message's details (Enter, or a tap) name its channel, signal and
-state; a failed message is sent again from them. A direct thread
+state; a failed message is sent again from them, and a heard one's
+Message opens its sender's thread over this one, which Back returns to,
+its draft as it was left. A direct thread
 to a node whose key has not been heard asks the node for it; one whose key
 changed holds the next message until the new key is accepted. Radio sets the
 node's names, the region, the preset (after a confirm) and the channels, each

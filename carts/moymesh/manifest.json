@@ -14,6 +14,7 @@
   ],
   "description": "Text messages on the LoRa radio: Meshtastic's channels, and direct messages to a node under its key. Works with Meshtastic.",
   "moybyte": {
+    "api": 1,
     "type": "app",
     "permissions": [
       "lora",

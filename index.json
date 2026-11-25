@@ -300,6 +300,9 @@
       "runtime": "lua",
       "memory": null,
       "chips": [],
+      "moybyte": {
+        "api": 1
+      },
       "licence": {
         "spdx": "MIT",
         "name": "MIT License",

@@ -1,6 +1,6 @@
 {
   "format": "moy-1",
-  "version": 2,
+  "version": 3,
   "title": "Moy Mesh",
   "id": "moymesh",
   "runtime": "lua",
@@ -15,7 +15,8 @@
     "permissions": [
       "lora",
       "prefs",
-      "clipboard"
+      "clipboard",
+      "autostart"
     ],
     "required": [
       "lora",
@@ -24,6 +25,7 @@
     "entries": {
       "service": "service.lua"
     },
+    "service_kib": 160,
     "config": {},
     "edit": []
   }

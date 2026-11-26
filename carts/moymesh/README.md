@@ -17,7 +17,9 @@ node's names, the region, the preset (after a confirm) and the channels, each
 renamed, keyed, removed or copied as a channel link; Add channel reads a
 link pasted or on the clipboard into a preview that Apply sets. Its
 service (`service.lua`) holds the radio and keeps listening while the window
-is closed and a game plays: it is a Meshtastic node of its own, with a node
+is closed and a game plays, starting with the console (`autostart`; on a
+Moybyte Zero it runs on the board while the window is in the browser, in
+the 160 KB its manifest's `service_kib` asks for): it is a Meshtastic node of its own, with a node
 number, an X25519 key pair (the console keeps it, `moybyte.key_make`: its
 secret never reaches the app or its prefs) and a name it announces (its NodeInfo: the
 console's name unless the app's prefs set one), a table of the nodes it heard

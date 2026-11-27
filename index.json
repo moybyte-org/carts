@@ -300,9 +300,6 @@
       "runtime": "lua",
       "memory": null,
       "chips": [],
-      "moybyte": {
-        "api": 1
-      },
       "licence": {
         "spdx": "MIT",
         "name": "MIT License",
@@ -317,23 +314,23 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/256c40a050b15dce0612f48d6330badd1212eb60/carts/moymesh",
+      "source": "https://github.com/moybyte-org/carts/tree/19e0faaa693bc45d6381f4677b6c4080ab889071/carts/moymesh",
       "release": "https://github.com/moybyte-org/carts/releases/tag/moymesh-v3",
       "assets": [
         {
           "name": "moymesh.moy.zip",
           "url": "https://github.com/moybyte-org/carts/releases/download/moymesh-v3/moymesh.moy.zip",
           "mirror": "releases/moymesh-v3/moymesh.moy.zip",
-          "size": 108275,
-          "sha256": "36d454213b1f6a1b84390390ce845552a951b5636c585a0d1a467884c8d6eec5",
+          "size": 108501,
+          "sha256": "1770687349b40075b3f6133b7dcc190a324d0e1eeefb81c1ebbc7a19e8fb3c34",
           "files": {
             "LICENSE.txt": {
               "sha256": "b405680e72b1cea95fea5072fd140185d793e860867f3d9f66d4af244dcd0d5a",
               "size": 1071
             },
             "README.md": {
-              "sha256": "610e912dc5ac06b0b5f5a085c3622b29cd36158357a9f7db83f7d846a33377d1",
-              "size": 3541
+              "sha256": "c70cb260a0263136c96abdd8fa203f8551d7b1c125569d2bf53e71f1e5e4c136",
+              "size": 3710
             },
             "cover.png": {
               "sha256": "d18087ffbce79dd8ed60728950d44fc68423d27b23e29339ad0e0bc449bc3baa",
@@ -344,8 +341,8 @@
               "size": 41447
             },
             "manifest.json": {
-              "sha256": "a7c6bd28531d5d005086b6654220dee0b4eac277bb5b9cdb444229a2bbee9690",
-              "size": 618
+              "sha256": "151a48b72d4047e3d53edd6aefd1dfeef8dd5f277859cc61c7beadd2e3b0dd85",
+              "size": 675
             },
             "mesh.lua": {
               "sha256": "7ce069b4d6f760fd95a2121089b62ff3ffdcf11ff473f06b12c440dc5171d782",
@@ -360,7 +357,7 @@
       ],
       "external": [],
       "build": {
-        "commit": "256c40a050b15dce0612f48d6330badd1212eb60",
+        "commit": "19e0faaa693bc45d6381f4677b6c4080ab889071",
         "keys": {},
         "modules": {},
         "pins": {}

@@ -11,7 +11,8 @@ It builds nothing, signs nothing and needs no secret. It checks:
 
   1. index.json against the version 1 schema;
   2. every carts/<id>/: cart.json and manifest.json well formed, and the
-     index's entry equal to them -- runtime, memory, licence, external files,
+     index's entry equal to them -- runtime, memory, the console API level
+     (moybyte.api, the entry's only moybyte field), licence, external files,
      the licence texts' sizes and hashes, and manifest.json and config.json
      byte for byte as the asset carries them;
   3. the licences (check_licences): each cart is under the licence in its own
@@ -421,6 +422,10 @@ def check_schema(index, rep):
             if cover is not None and not (cover.get("w") == COVER_SIZE
                                           and cover.get("h") == COVER_SIZE):
                 rep.error("%s: w and h must be %d" % (cw, COVER_SIZE))
+        if "moybyte" in cart and not (isinstance(cart["moybyte"], dict)
+                                      and list(cart["moybyte"]) == ["api"]
+                                      and is_int(cart["moybyte"]["api"], 1)):
+            rep.error("%s: moybyte is {\"api\": N}, the console API level, N >= 1" % where)
         build = need(cart, "build", dict, where, rep)
         if build is not None and not (isinstance(build.get("commit"), str)
                                       and HEX40.match(build["commit"])):
@@ -452,6 +457,10 @@ def check_manifest(cart_id, manifest, rep):
             rep.error("%s: a wasm cart has no sources" % where)
     kind = manifest.get("moybyte", {}).get("type") if isinstance(
         manifest.get("moybyte"), dict) else None
+    api = manifest.get("moybyte", {}).get("api") if isinstance(
+        manifest.get("moybyte"), dict) else None
+    if api is not None and not is_int(api, 1):
+        rep.error("%s: moybyte.api is the console API level, an integer >= 1" % where)
     if runtime == "theme":
         if manifest.get("main") != THEME_MAIN:
             rep.error("%s: a theme's main is %s" % (where, THEME_MAIN))
@@ -709,6 +718,11 @@ def check_carts(index, rep):
             if entry.get(key) != manifest.get(key):
                 rep.error("%s: %s is %r; manifest.json says %r"
                           % (where, key, entry.get(key), manifest.get(key)))
+        mb = manifest.get("moybyte")
+        api = mb.get("api") if isinstance(mb, dict) else None
+        if entry.get("moybyte") != (None if api is None else {"api": api}):
+            rep.error("%s: moybyte is %r; manifest.json's API level is %r; run "
+                      "scripts/make_index.py" % (where, entry.get("moybyte"), api))
         if entry.get("licence", {}).get("spdx") != lic.get("spdx"):
             rep.error("%s: the licence is not cart.json's %s" % (where, lic.get("spdx")))
         same_file(entry.get("licence"), cid, lic.get("file"), where + " licence", rep)

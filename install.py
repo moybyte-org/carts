@@ -7,8 +7,8 @@
     python3 install.py doom /media/me/SDCARD/moybyte/carts
     python3 install.py doom ./carts --build ~/doom-build
 
-This is moy's installer (`moy install`, moy-spec's cartindex.py), which every
-Moybyte carts repository shares, pointed at this repository's index. It finds
+This is moy's installer (`moy install`, moy-spec's cartindex.py) pointed at
+this repository's index, which it reads as any carts index. It finds
 moy -- $MOY (a moy binary or a moy-spec checkout's moy.py), the `moy` command,
 or a moy-spec checkout beside this repository -- and passes everything else
 through; `python3 install.py --help` is moy's. Get moy from

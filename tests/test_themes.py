@@ -29,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import build  # noqa: E402
+import make_index  # noqa: E402
 import validate  # noqa: E402
 
 ID = "dusk"
@@ -141,29 +142,13 @@ class Themes(unittest.TestCase):
                         "no error mentions %r; got %r" % (needle, errs))
 
     def built_entry(self):
-        """Build the theme and write its entry as moy's index maker (moy-spec's
-        cartindex.index_entry) does from build.json."""
+        """Build the theme and write its entry as scripts/make_index.py does
+        from build.json."""
         commit = self.commit()
         with contextlib.redirect_stdout(io.StringIO()):
             info = build.build(ID, self.path("build"), None, commit)
-        with open(self.path("carts", ID, "LICENSES.txt"), "rb") as f:
-            lic = f.read()
-        asset = info["asset"]
-        url = "%s/releases/download/dusk-v1/" % validate.REPO_URL
-        entry = {
-            "id": ID, "name": "Dusk", "version": 1, "folder": "dusk.moy",
-            "runtime": "theme", "memory": None, "chips": [],
-            "licence": {"spdx": "MIT", "name": "MIT", "url": "carts/dusk/LICENSES.txt",
-                        "size": len(lic), "sha256": validate.sha256(lic)},
-            "source": info["source"],
-            "release": "%s/releases/tag/dusk-v1" % validate.REPO_URL,
-            "assets": [{"name": asset["name"], "url": url + asset["name"],
-                        "size": asset["size"], "sha256": asset["sha256"],
-                        "files": info["files"],
-                        "mirror": "releases/dusk-v1/" + asset["name"]}],
-            "external": [],
-            "build": {"commit": commit, "keys": {}, "modules": {}, "pins": {}},
-        }
+        entry = make_index.with_mirror(
+            make_index.index_entry(self.root, validate.REPO_URL, ID, info), make_index.MIRROR)
         index = self.index()
         index["carts"].append(entry)
         return index, entry, info

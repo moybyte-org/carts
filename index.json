@@ -295,11 +295,14 @@
       "id": "moymesh",
       "name": "Moy Mesh",
       "description": "Text messages on the LoRa radio: Meshtastic's channels, and direct messages to a node under its key. Works with Meshtastic.",
-      "version": 2,
+      "version": 3,
       "folder": "moymesh.moy",
       "runtime": "lua",
       "memory": null,
       "chips": [],
+      "moybyte": {
+        "api": 1
+      },
       "licence": {
         "spdx": "MIT",
         "name": "MIT License",
@@ -314,35 +317,35 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/efed6deda1a31c155e8ae687779ffe8a87129e30/carts/moymesh",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/moymesh-v2",
+      "source": "https://github.com/moybyte-org/carts/tree/19e0faaa693bc45d6381f4677b6c4080ab889071/carts/moymesh",
+      "release": "https://github.com/moybyte-org/carts/releases/tag/moymesh-v3",
       "assets": [
         {
           "name": "moymesh.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/moymesh-v2/moymesh.moy.zip",
-          "mirror": "releases/moymesh-v2/moymesh.moy.zip",
-          "size": 106944,
-          "sha256": "cd69990970f0512f238c663fcbd3ad7e8ec8deea313297b90e9b0231ad5c7ea0",
+          "url": "https://github.com/moybyte-org/carts/releases/download/moymesh-v3/moymesh.moy.zip",
+          "mirror": "releases/moymesh-v3/moymesh.moy.zip",
+          "size": 108501,
+          "sha256": "1770687349b40075b3f6133b7dcc190a324d0e1eeefb81c1ebbc7a19e8fb3c34",
           "files": {
             "LICENSE.txt": {
               "sha256": "b405680e72b1cea95fea5072fd140185d793e860867f3d9f66d4af244dcd0d5a",
               "size": 1071
             },
             "README.md": {
-              "sha256": "994ed5fdc624f4689acfbbc5da5135b0d04a017ecbd2ab7630fa8b5d934bf99a",
-              "size": 3330
+              "sha256": "c70cb260a0263136c96abdd8fa203f8551d7b1c125569d2bf53e71f1e5e4c136",
+              "size": 3710
             },
             "cover.png": {
               "sha256": "d18087ffbce79dd8ed60728950d44fc68423d27b23e29339ad0e0bc449bc3baa",
               "size": 738
             },
             "main.lua": {
-              "sha256": "f2ded16b6726bfc52e5d1c6eac674ac58d7a9c2dc6482d2cc0c6990e3c8a4244",
-              "size": 40371
+              "sha256": "5af67bd9554b06c6e707b92778c968b82c8ec9f68daf7e146c69edfddf2cb7f2",
+              "size": 41447
             },
             "manifest.json": {
-              "sha256": "ba1bfb779b8fafb2585cc684ab167b52398a3c373fd6920a29991eda3e71e57c",
-              "size": 574
+              "sha256": "151a48b72d4047e3d53edd6aefd1dfeef8dd5f277859cc61c7beadd2e3b0dd85",
+              "size": 675
             },
             "mesh.lua": {
               "sha256": "7ce069b4d6f760fd95a2121089b62ff3ffdcf11ff473f06b12c440dc5171d782",
@@ -357,7 +360,7 @@
       ],
       "external": [],
       "build": {
-        "commit": "efed6deda1a31c155e8ae687779ffe8a87129e30",
+        "commit": "19e0faaa693bc45d6381f4677b6c4080ab889071",
         "keys": {},
         "modules": {},
         "pins": {}

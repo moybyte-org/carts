@@ -115,6 +115,8 @@ TOOLCHAIN = os.path.join(BUILD, "toolchain")
 
 REPO = "moybyte-org/carts"
 REPO_URL = "https://github.com/" + REPO
+# Where a release's assets are served (scripts/validate.py's STORE).
+STORE = "https://os.moybyte.com/releases/carts"
 # The carts whose folder is their zip (scripts/validate.py's FOLDER_RUNTIMES:
 # the source bundle carries this script alone, so it names them itself).
 FOLDER_RUNTIMES = ("theme", "lua")
@@ -377,7 +379,7 @@ def load_recipe(cart_id):
 
 
 def asset_url(meta, name):
-    return "%s/releases/download/%s/%s" % (REPO_URL, meta["release"], name)
+    return "%s/%s/%s" % (STORE, meta["release"], name)
 
 
 def source_text(meta, commit, pins, bundle):

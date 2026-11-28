@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Nikola Jovicic
-"""Put a checked copy of every release asset index.json names at its mirror,
-and of every external file it names a mirror for, for the Pages site: the
-step .github/workflows/pages.yml runs before it builds the site.
+"""Assemble the site that serves this repository's shelf: index.json, the
+files it names beside it, and a checked copy of every release asset and
+external file it names a mirror for, in one folder any static host serves.
 
-    python3 scripts/pages.py
+    python3 scripts/pages.py [--out _site] [--dist DIR]
+    python3 scripts/sign_index.py _site/index.json    # then sign it
 
-A browser cannot read a GitHub release download, which sends no CORS header,
-and can read this repository's Pages site, which answers every file with
-`Access-Control-Allow-Origin: *`. So the index names a second copy of each
-release asset, its "mirror" (moy-spec's cartindex.py says how the field
-works), and a browser console fetches the cart from there. This writes those
-copies into the checkout at releases/<tag>/<asset>, and the site build
-publishes them with everything else. The release stays the canonical copy.
+Moybyte's site serves the folder at https://os.moybyte.com/carts/ (moybyte's
+tools/site_local.sh --carts), the index there being Get Carts' default.
+Every path the index names relative to itself is a file of this repository
+-- the licence texts, the covers -- copied as it is, and the index itself is
+copied byte for byte, for sign_index.py to sign.
 
-Each asset is downloaded from its release and held to the index's size and
-sha256 before it is written; one that does not match is an error, and the
-site is not deployed. An asset whose release is not published yet (a draft
-answers 404 to everyone without write access) means the index is ahead of
-its release: nothing is written, and the workflow deploys nothing, so the
-site keeps the index and the mirrors it had until the release's own run.
+A release asset's url is Moybyte's release bucket (validate.STORE,
+scripts/store.py), whose answers carry `Access-Control-Allow-Origin: *`; the
+index also names a second copy beside it, its "mirror" (moy-spec's
+cartindex.py says how the field works), at releases/<tag>/<asset>, which a
+browser console reads first. This writes those copies: each asset is taken
+from a build of this checkout, DIR/<id>/<asset> (default build/dist, where
+scripts/build.py leaves them), or else downloaded from its url, and held to
+the index's size and sha256 either way; one that does not match is an
+error, and nothing is written. An asset neither here nor in the store yet
+(its url answers 404) means the index is ahead of its release: nothing is
+written, so the site keeps what it had until the release is uploaded.
 
 An external file with a "mirror" (cart.json's, files/<id>/<path>) is one
 whose licence lets this repository give it away -- Doom's shareware WAD, which
@@ -31,14 +35,18 @@ holds that to the file's own size and sha256, and writes it at its mirror,
 with its licence text -- the index's, checked by sha256 -- beside it as
 <mirror>.txt. The site serves it unmodified and free; nothing here sells it,
 and no console comes with it. An archive no url answers for is an error, and
-the site is not deployed, so it keeps the copy it had.
+nothing is written.
 
-Writes ready=true or ready=false to $GITHUB_OUTPUT when there is one.
-Python 3.8 or newer, standard library only.
+The folder --out names is replaced whole: it must be absent, empty, or a site
+this wrote before (an index.json at its top). Writes ready=true or ready=false
+to $GITHUB_OUTPUT when there is one. Python 3.8 or newer, standard library
+only.
 """
 
+import argparse
 import io
 import os
+import shutil
 import sys
 import tarfile
 import urllib.error
@@ -100,7 +108,70 @@ def external_copy(cart, ext):
     return mirror, body, mirror + ".txt", text
 
 
-def main():
+def is_url(ref):
+    return ref.startswith(("https://", "http://"))
+
+
+def repo_refs(index):
+    """Every path the index names relative to itself that is not a mirror:
+    the files of this repository the site serves beside it."""
+    refs = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "url" and isinstance(value, str) and not is_url(value):
+                    refs.add(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    walk(index.get("carts", []))
+    return sorted(refs)
+
+
+def asset_copy(cart, asset, dist):
+    """The asset's bytes, from `dist` or else its url, checked; None when
+    neither has it yet. Raises ValueError for one that does not match."""
+    local = os.path.join(dist, str(cart.get("id")), asset["name"])
+    if os.path.isfile(local):
+        where = local
+        with open(local, "rb") as f:
+            data = f.read()
+    else:
+        where = asset["url"]
+        try:
+            data = fetch(where, asset["size"])
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise ValueError("%s: HTTP %d" % (where, exc.code))
+        except (urllib.error.URLError, OSError) as exc:
+            raise ValueError("%s: %s" % (where, exc))
+    if len(data) != asset["size"] or sha256(data) != asset["sha256"]:
+        raise ValueError("%s is %d bytes, sha256 %s; the index says %d bytes, sha256 %s"
+                         % (where, len(data), sha256(data), asset["size"], asset["sha256"]))
+    return where, data
+
+
+def fresh(out):
+    """Empty `out` for a new site, refusing a folder this did not write."""
+    if os.path.isdir(out) and os.listdir(out):
+        if not os.path.isfile(os.path.join(out, "index.json")):
+            raise ValueError("%s is not empty and holds no index.json: not a site this "
+                             "wrote, so it is left as it is" % out)
+        shutil.rmtree(out)
+    os.makedirs(out, exist_ok=True)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", default=os.path.join(ROOT, "_site"),
+                    help="the site's folder, replaced whole (default _site)")
+    ap.add_argument("--dist", default=os.path.join(ROOT, "build", "dist"),
+                    help="where the builds are, DIR/<id>/<asset> (default build/dist)")
+    args = ap.parse_args(argv)
     rep = Report()
     index = load(INDEX, rep)
     if not isinstance(index, dict):
@@ -118,22 +189,14 @@ def main():
                       file=sys.stderr)
                 return 1
             try:
-                data = fetch(asset["url"], asset["size"])
-            except urllib.error.HTTPError as exc:
-                if exc.code == 404:
-                    waiting.append(asset["url"])
-                    continue
-                print("pages: %s: HTTP %d" % (asset["url"], exc.code), file=sys.stderr)
+                got = asset_copy(cart, asset, args.dist)
+            except ValueError as exc:
+                print("pages: %s" % exc, file=sys.stderr)
                 return 1
-            except (urllib.error.URLError, OSError) as exc:
-                print("pages: %s: %s" % (asset["url"], exc), file=sys.stderr)
-                return 1
-            if len(data) != asset["size"] or sha256(data) != asset["sha256"]:
-                print("pages: %s is %d bytes, sha256 %s; the index says %d bytes, "
-                      "sha256 %s" % (asset["url"], len(data), sha256(data),
-                                     asset["size"], asset["sha256"]), file=sys.stderr)
-                return 1
-            written.append((mirror, data))
+            if got is None:
+                waiting.append(asset["url"])
+                continue
+            written.append((mirror, got[1], got[0]))
         for ext in cart.get("external", []):
             if "mirror" not in ext:
                 continue
@@ -142,19 +205,31 @@ def main():
             except (ValueError, OSError, tarfile.TarError) as exc:
                 print("pages: %s" % exc, file=sys.stderr)
                 return 1
-            written += [(mirror, body), (beside, text)]
+            written += [(mirror, body, ext["archive"]["urls"][0]), (beside, text, ext["licence"]["url"])]
     if waiting:
-        print("pages: not deploying -- the index names assets whose release is not "
-              "published yet:\n  %s" % "\n  ".join(waiting))
+        print("pages: not assembling -- the index names assets neither built here nor "
+              "in the store yet:\n  %s" % "\n  ".join(waiting))
         say_ready(False)
         return 0
-    for mirror, data in written:
-        path = os.path.join(ROOT, *mirror.split("/"))
+    for ref in repo_refs(index):
+        if ".." in ref.split("/") or ref.startswith("/"):
+            print("pages: %r is not a path beside the index" % ref, file=sys.stderr)
+            return 1
+        with open(os.path.join(ROOT, *ref.split("/")), "rb") as f:
+            written.append((ref, f.read(), ref))
+    with open(INDEX, "rb") as f:
+        written.append(("index.json", f.read(), "index.json"))
+    try:
+        fresh(args.out)
+    except ValueError as exc:
+        print("pages: %s" % exc, file=sys.stderr)
+        return 1
+    for rel, data, source in written:
+        path = os.path.join(args.out, *rel.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
             f.write(data)
-        print("pages: %s (%d bytes, sha256 %s, matches the index)"
-              % (mirror, len(data), sha256(data)))
+        print("pages: %s (%d bytes, from %s)" % (rel, len(data), source))
     say_ready(True)
     return 0
 

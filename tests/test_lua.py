@@ -124,7 +124,7 @@ class Lua(unittest.TestCase):
         with open(self.path("carts", ID, "LICENSE.txt"), "rb") as f:
             lic = f.read()
         asset = info["asset"]
-        url = "%s/releases/download/chat-v1/" % validate.REPO_URL
+        url = "%s/chat-v1/" % validate.STORE
         entry = {
             "id": ID, "name": "Chat", "version": 1, "folder": "chat.moy",
             "runtime": "lua", "memory": None, "chips": [],

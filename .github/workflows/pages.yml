@@ -1,16 +1,14 @@
-# The Pages site: the repository as Pages has always published it, plus a
-# checked copy of every release asset index.json names, at the asset's
-# "mirror" (releases/<tag>/<asset>), and of every external file it names a
-# mirror for (files/<id>/<path>, its licence text beside it): Doom's
-# shareware WAD, taken from Debian's archive, given away unmodified and free.
-# A browser can read this site and cannot read a release download, so a
-# browser console fetches carts from here; every console takes the WAD from
-# here before Debian. scripts/pages.py says how the copies are checked. None
-# of them is ever committed.
+# The Pages site: the shelf scripts/pages.py assembles -- index.json, the
+# files it names beside it, a checked copy of every release asset it names at
+# the asset's "mirror" (releases/<tag>/<asset>), and of every external file it
+# names a mirror for (files/<id>/<path>, its licence text beside it): Doom's
+# shareware WAD, taken from Debian's archive, given away unmodified and free --
+# with the index signed. The same folder is what os.moybyte.com/carts/ serves
+# (moybyte's tools/site_local.sh --carts). The assets come from where their
+# urls say, Moybyte's release bucket (scripts/store.py puts them there).
 #
 # It deploys only what validate passed: a push to the default branch, or a
-# published release (validate re-checks the index's assets, now downloadable,
-# with --strict). Triggered by validate's run rather than by the release, so
+# published release (validate re-checks the index's assets with --strict). Triggered by validate's run rather than by the release, so
 # the deployment comes from the default branch, which is what the
 # github-pages environment allows.
 name: pages
@@ -48,18 +46,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      # Into the checkout before the site build, which publishes them with
-      # every other file.
-      - name: The release assets and external files, checked against index.json, at their mirrors
+      - name: The site, its assets and external files checked against index.json
         id: mirror
-        run: python3 scripts/pages.py
+        run: python3 scripts/pages.py --out _site
       - uses: actions/configure-pages@v6
         if: steps.mirror.outputs.ready == 'true'
-      - uses: actions/jekyll-build-pages@v1
-        if: steps.mirror.outputs.ready == 'true'
-        with:
-          source: ./
-          destination: ./_site
       # Last change to the published index: a console trusts a Python cart
       # only from an index this key signed (scripts/sign_index.py).
       - name: Sign the published index.json with the review key
@@ -67,7 +58,6 @@ jobs:
         env:
           MOYBYTE_REVIEW_KEY: ${{ secrets.MOYBYTE_REVIEW_KEY }}
         run: |
-          sudo chown -R "$(id -u):$(id -g)" _site
           python3 -m pip install --quiet cryptography
           python3 scripts/sign_index.py _site/index.json
       - uses: actions/upload-pages-artifact@v5

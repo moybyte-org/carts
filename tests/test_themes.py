@@ -149,7 +149,7 @@ class Themes(unittest.TestCase):
         with open(self.path("carts", ID, "LICENSES.txt"), "rb") as f:
             lic = f.read()
         asset = info["asset"]
-        url = "%s/releases/download/dusk-v1/" % validate.REPO_URL
+        url = "%s/dusk-v1/" % validate.STORE
         entry = {
             "id": ID, "name": "Dusk", "version": 1, "folder": "dusk.moy",
             "runtime": "theme", "memory": None, "chips": [],

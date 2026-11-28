@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-INDEX = "https://moybyte-org.github.io/carts/index.json"
+INDEX = "https://os.moybyte.com/carts/index.json"
 
 
 def find_moy():

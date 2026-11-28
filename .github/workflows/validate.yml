@@ -53,5 +53,5 @@ jobs:
         env:
           MOY: moy-spec/moy.py
         run: |
-          python -m py_compile install.py scripts/validate.py scripts/make_index.py scripts/pages.py scripts/build.py scripts/jet_recipe.py moy-spec/cartindex.py
+          python -m py_compile install.py scripts/validate.py scripts/make_index.py scripts/pages.py scripts/store.py scripts/sign_index.py scripts/build.py scripts/jet_recipe.py moy-spec/cartindex.py
           python install.py --index index.json --list

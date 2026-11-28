@@ -17,8 +17,8 @@ source from passing between carts.
 With [moy](https://github.com/moybyte-org/moy-spec/releases/tag/player-latest):
 
 ```
-moy install --index https://moybyte-org.github.io/carts/index.json --list
-moy install --index https://moybyte-org.github.io/carts/index.json doom /path/to/sdcard/moybyte/carts
+moy install --index https://os.moybyte.com/carts/index.json --list
+moy install --index https://os.moybyte.com/carts/index.json doom /path/to/sdcard/moybyte/carts
 ```
 
 From a checkout of this repository, `python3 install.py doom /path/to/sdcard/moybyte/carts`
@@ -28,11 +28,11 @@ cart folder. If a cart needs extra files, it shows you their licence and asks
 before downloading them. For a board without an SD card, install to a folder
 on your computer and copy the cart over with Moybyte's `tools/push_cart.py`.
 
-A Moybyte console installs from the same index with its Get Carts app. A
-browser cannot read a GitHub release download (it sends no CORS header), so
-the index also names a **mirror** of each release asset on this repository's
-Pages site, `releases/<tag>/<asset>`, which a browser console reads instead.
-The release stays the canonical copy.
+A Moybyte console installs from the same index with its Get Carts app: it is
+the app's default shelf. A release's assets are served from Moybyte's release
+bucket, `https://os.moybyte.com/releases/carts/<tag>/<asset>`, and the index
+also names a **mirror** of each beside itself, `releases/<tag>/<asset>`,
+which a browser console reads first. The bucket stays the canonical copy.
 
 ## Carts
 
@@ -59,7 +59,7 @@ this repository's site hosts it **free, unmodified, beside that licence**:
 never preloaded on a console, never seeded into one, and never sold.
 
 The WAD never enters git (`scripts/validate.py` checks the whole history) and
-is not in any release. The Pages deploy downloads Debian's
+is not in any release. Assembling the site downloads Debian's
 `doom-wad-shareware` archive, checks it, takes the WAD out and checks that,
 and publishes it with the licence beside it (`scripts/pages.py`). Doom's
 index entry names both the copy here (its `mirror`) and Debian's archive: an
@@ -115,11 +115,22 @@ release from the commit it was built from (the index's `build.commit`).
 Only maintainers can sign a release. A cart you built yourself is unsigned, so
 turn on Unknown sources in the console's Settings to run it.
 
-The Pages site -- `index.json`, the covers, the licence texts and the
-mirrors -- is deployed by `.github/workflows/pages.yml` once `validate` has
-passed on the default branch or on a published release. `scripts/pages.py`
-downloads each release asset the index names and checks it against the
-index's size and sha256 before the site is built, and publishes Doom's WAD as
-above; an index ahead of its release leaves the site as it was until the
-release is published. `scripts/make_index.py` writes the index, mirrors
-included.
+The shelf's site -- `index.json`, the covers, the licence texts and the
+mirrors -- is one folder that `scripts/pages.py` assembles, and that
+os.moybyte.com serves at `/carts/` (Moybyte's `tools/site_local.sh --carts`).
+It takes each release asset the index names from a build here (`build/dist/`)
+or from the bucket, checks it against the index's size and sha256, and
+publishes Doom's WAD as above; an index ahead of its release assembles
+nothing. `scripts/sign_index.py` then signs the folder's `index.json` with the
+review key. `scripts/make_index.py` writes the index, mirrors included, and
+`scripts/store.py` puts a release's assets in the bucket:
+
+```
+python3 scripts/make_index.py
+python3 scripts/store.py              # wrangler, signed in to the bucket
+python3 scripts/pages.py --out _site
+MOYBYTE_REVIEW_KEY="$(cat review_key.pem)" python3 scripts/sign_index.py _site/index.json
+```
+
+`.github/workflows/pages.yml` assembles and signs the same folder for this
+repository's GitHub Pages.

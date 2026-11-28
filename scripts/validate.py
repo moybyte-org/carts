@@ -26,21 +26,20 @@ It builds nothing, signs nothing and needs no secret. It checks:
      folder, and no file of one cart is a copy of a file of a cart under
      another licence. Every file of the tooling -- install.py, scripts/,
      tests/ -- says it is MIT, and LICENSE is the MIT text;
-  4. every hosted asset the index names: downloaded from its release and held
-     to the index's size and sha256. The cart's zip: every file in it to the
+  4. every hosted asset the index names: downloaded from where its release is
+     served (STORE/<tag>/<asset>, scripts/store.py) and held to the index's
+     size and sha256. The cart's zip: every file in it to the
      index's list. The source bundle (the cart's complete source): every file
      of carts/<id>/, scripts/build.py and LICENSE, and any other file of this
      repository it carries, identical to the build commit's; moybyte/ exactly
      the build path the build pinned (its tree sha256), never
-     device/moy_ota.py, no WAD and no key. A release that is not published yet
-     (a draft answers 404 to everyone without write access) is a warning, and
-     an error with --strict, which the workflow passes when a release is
-     published;
+     device/moy_ota.py, no WAD and no key. A release whose assets are not in the
+     store yet (each answers 404) is a warning, and an error with --strict;
   5. every mirror: the index names a copy of each release asset at
      releases/<tag>/<asset name>, and of each external file whose licence lets
      this repository give it away at files/<id>/<path> (cart.json's
-     "mirror"), where .github/workflows/pages.yml publishes them beside the
-     index (scripts/pages.py);
+     "mirror"), where scripts/pages.py puts them beside the index in the
+     site it assembles;
   6. every cover: carts/<id>/cover.png and the index's cover entry name the
      same file, and it keeps to moy-spec SPEC.md 3.6's profile (cover_problem)
      -- in the repository and in any release asset that carries one. A cart
@@ -91,7 +90,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARTS = os.path.join(ROOT, "carts")
 INDEX = os.path.join(ROOT, "index.json")
 REPO_URL = "https://github.com/moybyte-org/carts"
-SITE = "moybyte-org.github.io/carts"
+SITE = "os.moybyte.com/carts"
+# Where the release assets are served: Moybyte's release bucket, a folder per
+# release tag under carts/ (scripts/store.py puts them there).
+STORE = "https://os.moybyte.com/releases/carts"
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -356,8 +358,9 @@ def check_schema(index, rep):
             if name and not plain_name(name):
                 rep.error("%s: the asset name must be a plain file name" % aw)
             url = need(asset, "url", "https", aw, rep)
-            if url and not url.startswith(REPO_URL + "/releases/download/"):
-                rep.error("%s: a hosted asset must be one of this repository's releases" % aw)
+            if url and not url.startswith(STORE + "/"):
+                rep.error("%s: a hosted asset must be one of this repository's releases, "
+                          "under %s/" % (aw, STORE))
             need(asset, "size", "int", aw, rep)
             need(asset, "sha256", "sha256", aw, rep)
             mirror = need(asset, "mirror", "relpath", aw, rep)
@@ -406,7 +409,7 @@ def check_schema(index, rep):
                 if (not isinstance(urls, list) or not urls
                         or not all(isinstance(u, str) and u.startswith("https://") for u in urls)):
                     rep.error("%s: archive urls must be a list of https URLs" % ew)
-                elif any(u.startswith(REPO_URL) or SITE in u for u in urls):
+                elif any(u.startswith((REPO_URL, STORE)) or SITE in u for u in urls):
                     rep.error("%s: the archive is its publisher's; this repository's copy "
                               "is its mirror" % ew)
                 if arc.get("format") != "tar.gz":
@@ -722,8 +725,7 @@ def check_carts(index, rep):
             aw = "%s asset %s" % (where, asset.get("name"))
             if asset.get("name") != meta.get("folder", "") + ".zip":
                 rep.error("%s: the asset is <folder>.zip" % aw)
-            if asset.get("url") != "%s/releases/download/%s/%s" % (
-                    REPO_URL, meta.get("release"), asset.get("name")):
+            if asset.get("url") != asset_url(meta.get("release"), asset.get("name")):
                 rep.error("%s: the url is not the release's asset" % aw)
             if asset.get("mirror") != "releases/%s/%s" % (meta.get("release"),
                                                          asset.get("name")):
@@ -777,8 +779,8 @@ def check_carts(index, rep):
 
         src = entry.get("source_asset") or {}
         want_name = "%s-source.tar.gz" % meta.get("release")
-        if not folder_cart and (src.get("name") != want_name or src.get("url") != (
-                "%s/releases/download/%s/%s" % (REPO_URL, meta.get("release"), want_name))):
+        if not folder_cart and (src.get("name") != want_name
+                                or src.get("url") != asset_url(meta.get("release"), want_name)):
             rep.error("%s: the source asset is the release's %s" % (where, want_name))
 
         exts = {e.get("path"): e for e in entry.get("external", []) if isinstance(e, dict)}
@@ -1000,6 +1002,11 @@ def check_licences(root, index, rep):
 # -- 4. the release assets --------------------------------------------------------------
 
 
+def asset_url(tag, name):
+    """Where the release `tag`'s asset `name` is served."""
+    return "%s/%s/%s" % (STORE, tag, name)
+
+
 def fetch(url, limit):
     req = urllib.request.Request(url, headers={"User-Agent": "moybyte-carts-validate"})
     with urllib.request.urlopen(req, timeout=120) as r:
@@ -1013,9 +1020,8 @@ def download(url, size, where, rep, strict):
         data = fetch(url, size)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            msg = ("%s: %s answers 404 -- the release is not published (a draft is "
-                   "visible only to those with write access), so it is not checked"
-                   % (where, url))
+            msg = ("%s: %s answers 404 -- the release is not in the store yet "
+                   "(scripts/store.py puts it there), so it is not checked" % (where, url))
             (rep.error if strict else rep.warn)(msg)
             rep.assets_pending += 1
         else:

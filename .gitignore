@@ -1,5 +1,6 @@
-# Everything a build downloads or produces.
+# Everything a build downloads or produces, and the site scripts/pages.py assembles.
 /build/
+/_site/
 __pycache__/
 
 # Never committed: game data and signing keys (scripts/validate.py checks the
@@ -12,11 +13,9 @@ __pycache__/
 *.p12
 *.pfx
 
-# Build products live in releases, never in the tree -- and scripts/pages.py's
-# checked copies of them and of the external files, which only the Pages site
-# publishes.
-/releases/
-/files/
+# Build products live in releases, never in the tree; scripts/pages.py's
+# checked copies of them and of the external files go into the site it
+# assembles (/_site/).
 *.wasm
 *.aot
 *.moy.zip

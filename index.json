@@ -33,7 +33,7 @@
       "assets": [
         {
           "name": "doom.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/doom-v5/doom.moy.zip",
+          "url": "https://os.moybyte.com/releases/carts/doom-v5/doom.moy.zip",
           "mirror": "releases/doom-v5/doom.moy.zip",
           "size": 1952604,
           "sha256": "095d140eaaa50dae42d022d9047c9d27d3365efa4b8f120f676a118d2db6d021",
@@ -75,7 +75,7 @@
       ],
       "source_asset": {
         "name": "doom-v5-source.tar.gz",
-        "url": "https://github.com/moybyte-org/carts/releases/download/doom-v5/doom-v5-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/doom-v5/doom-v5-source.tar.gz",
         "size": 523628,
         "sha256": "4770ed614333e35ae33623fef5eb633b9c8ea969ea98a99a65487a9cce9a29d3"
       },
@@ -184,7 +184,7 @@
       "assets": [
         {
           "name": "esp88.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/esp88-v4/esp88.moy.zip",
+          "url": "https://os.moybyte.com/releases/carts/esp88-v4/esp88.moy.zip",
           "mirror": "releases/esp88-v4/esp88.moy.zip",
           "size": 1232873,
           "sha256": "550d5f4a34599ae8c47706efc0d243fcce6153301c42829850fa724e1094a7b9",
@@ -230,7 +230,7 @@
       ],
       "source_asset": {
         "name": "esp88-v4-source.tar.gz",
-        "url": "https://github.com/moybyte-org/carts/releases/download/esp88-v4/esp88-v4-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/esp88-v4/esp88-v4-source.tar.gz",
         "size": 264595,
         "sha256": "f6b9910b5cd05b6f566b881a86e2c7f0707e55d0284d70970f96a8392fe21fd9"
       },
@@ -319,7 +319,7 @@
       "assets": [
         {
           "name": "moymesh.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/moymesh-v2/moymesh.moy.zip",
+          "url": "https://os.moybyte.com/releases/carts/moymesh-v2/moymesh.moy.zip",
           "mirror": "releases/moymesh-v2/moymesh.moy.zip",
           "size": 106944,
           "sha256": "cd69990970f0512f238c663fcbd3ad7e8ec8deea313297b90e9b0231ad5c7ea0",
@@ -393,7 +393,7 @@
       "assets": [
         {
           "name": "teapot.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/teapot-v4/teapot.moy.zip",
+          "url": "https://os.moybyte.com/releases/carts/teapot-v4/teapot.moy.zip",
           "mirror": "releases/teapot-v4/teapot.moy.zip",
           "size": 786221,
           "sha256": "7390e8b33c86df9fb8f4f451a49ab547f2bf33d67819eef7862e098ca59c9f56",
@@ -439,7 +439,7 @@
       ],
       "source_asset": {
         "name": "teapot-v4-source.tar.gz",
-        "url": "https://github.com/moybyte-org/carts/releases/download/teapot-v4/teapot-v4-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/teapot-v4/teapot-v4-source.tar.gz",
         "size": 255162,
         "sha256": "8721d2b33ccf0d29c091a6e0d754c63d89629dc959ee3d3ef81f72c6ad675308"
       },

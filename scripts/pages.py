@@ -12,7 +12,10 @@ Moybyte's site serves the folder at https://os.moybyte.com/carts/ (moybyte's
 tools/site_local.sh --carts), the index there being Get Carts' default.
 Every path the index names relative to itself is a file of this repository
 -- the licence texts, the covers -- copied as it is, and the index itself is
-copied byte for byte, for sign_index.py to sign.
+copied byte for byte, for sign_index.py to sign. Beside it, index.html is the
+shelf for a person: each cart's cover, name, version, licence and
+description (the index's, or else the first paragraph of the cart's
+README.md), and how to install it.
 
 A release asset's url is Moybyte's release bucket (validate.STORE,
 scripts/store.py), whose answers carry `Access-Control-Allow-Origin: *`; the
@@ -44,8 +47,10 @@ only.
 """
 
 import argparse
+import html
 import io
 import os
+import re
 import shutil
 import sys
 import tarfile
@@ -155,6 +160,79 @@ def asset_copy(cart, asset, dist):
     return where, data
 
 
+def blurb(cart):
+    """A cart's description: the index's, or else the first paragraph of its
+    README.md, as plain text without its licence pointer."""
+    if isinstance(cart.get("description"), str):
+        return cart["description"]
+    try:
+        with open(os.path.join(ROOT, "carts", cart["id"], "README.md"), encoding="utf-8") as f:
+            paras = re.split(r"\n\s*\n", f.read())
+    except OSError:
+        return ""
+    para = next((p for p in paras if p.strip() and not p.lstrip().startswith(("#", "|"))), "")
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", " ".join(para.split()))
+    text = text.replace("`", "").replace(" -- ", " \u2014 ")
+    return re.sub(r"\s*\S+, see \S+$", "", text).strip()
+
+
+RUNTIMES = {"wasm": "compiled", "lua": "Lua", "theme": "theme"}
+CHIPS = {"esp32s3": "ESP32-S3", "esp32p4": "ESP32-P4", "esp32c3": "ESP32-C3"}
+
+PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moybyte carts</title>
+<style>
+:root{--bg:#f6f4ef;--fg:#1d1b18;--mute:#5d5850;--card:#fffdf8;--line:#ddd7cc;--accent:#b4441c}
+@media (prefers-color-scheme:dark){:root{--bg:#16140f;--fg:#ece7dd;--mute:#a59e91;--card:#201d17;--line:#38332a;--accent:#f08a5d}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 16px 3rem}
+h1{font-size:1.8rem;margin:0 0 .25rem}
+a{color:var(--accent)}
+p.lead,footer{color:var(--mute)}
+code{font-size:.9em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 .25em;overflow-wrap:anywhere}
+ul{list-style:none;padding:0;margin:1.5rem 0}
+li{display:flex;gap:1rem;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin:0 0 .75rem}
+li img{width:64px;height:64px;image-rendering:pixelated;flex:none;border-radius:4px}
+h2{font-size:1.15rem;margin:0}
+.meta{color:var(--mute);font-size:.9rem;margin:.1rem 0 .4rem}
+li p{margin:0}
+</style></head>
+<body><main>
+<h1>Moybyte carts</h1>
+<p class="lead">Free carts for <a href="https://os.moybyte.com/">Moybyte</a> consoles. Each is under the licence in its own folder, and none comes preinstalled.</p>
+<p>On a console, open <b>Get Carts</b>: this shelf is its default. With <a href="https://spec.moybyte.com/">moy</a>: <code>moy install --index https://os.moybyte.com/carts/index.json ID FOLDER</code>.</p>
+<ul>
+%s
+</ul>
+<footer>The shelf as a console reads it: <a href="index.json">index.json</a>, signed with the review key.</footer>
+</main></body></html>
+"""
+
+
+def shelf_page(index):
+    """index.html: the shelf for a person, from the index's entries."""
+    rows = []
+    for cart in index.get("carts", []):
+        e = lambda v: html.escape(str(v), quote=True)  # noqa: E731
+        cover = cart.get("cover") or {}
+        lic = cart.get("licence") or {}
+        meta = ["version %s" % e(cart.get("version")),
+                RUNTIMES.get(cart.get("runtime"), e(cart.get("runtime")))]
+        chips = [CHIPS.get(c, e(c)) for c in cart.get("chips", [])]
+        if chips:
+            meta.append(" and ".join([", ".join(chips[:-1]), chips[-1]] if len(chips) > 1 else chips))
+        if lic.get("url"):
+            meta.append('<a href="%s">%s</a>' % (e(lic["url"]), e(lic.get("spdx", "licence"))))
+        rows.append('<li>%s<div><h2>%s</h2><p class="meta">%s &middot; id <code>%s</code></p>'
+                    '<p>%s</p></div></li>'
+                    % ('<img src="%s" alt="">' % e(cover["url"]) if cover.get("url") else "",
+                       e(cart.get("name")), " &middot; ".join(meta), e(cart.get("id")),
+                       e(blurb(cart))))
+    return (PAGE % "\n".join(rows)).encode("utf-8")
+
+
 def fresh(out):
     """Empty `out` for a new site, refusing a folder this did not write."""
     if os.path.isdir(out) and os.listdir(out):
@@ -219,6 +297,7 @@ def main(argv=None):
             written.append((ref, f.read(), ref))
     with open(INDEX, "rb") as f:
         written.append(("index.json", f.read(), "index.json"))
+    written.append(("index.html", shelf_page(index), "index.json"))
     try:
         fresh(args.out)
     except ValueError as exc:

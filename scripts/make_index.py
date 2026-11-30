@@ -13,11 +13,12 @@ index for browsers. An external file's mirror is the one its cart.json names
 (files/<id>/<path>), which pages.py puts there too. It finds moy the way
 install.py does.
 
-moy names a release asset under the home's GitHub release downloads; this
+moy hangs a cart's release links off the repository it is given; this
 repository's releases are served from Moybyte's release bucket instead
 (validate.STORE/<tag>/<asset>, scripts/store.py), so every asset url moy
-wrote under the home is rewritten to the store's, the rest of the file byte
-for byte as moy wrote it.
+wrote under the repository's release downloads is rewritten to the store's,
+and the index's home is the shelf's page (pages.py writes it), the rest of
+the file byte for byte as moy wrote it.
 """
 
 import json
@@ -33,15 +34,17 @@ from install import find_moy  # noqa: E402
 from validate import INDEX, STORE  # noqa: E402
 
 NAME = "Moybyte carts"
-HOME = "https://github.com/moybyte-org/carts"
+REPO = "https://github.com/moybyte-org/carts"
+HOME = "https://os.moybyte.com/carts/"
 MIRROR = "releases"
-DOWNLOAD = HOME + "/releases/download/"
+DOWNLOAD = REPO + "/releases/download/"
 
 
 def to_store(text):
-    """index.json's text with every asset url under the home's release
-    downloads moved to the store; a JSON string, so a plain replace of the
-    quoted prefix touches nothing else."""
+    """index.json's text with every asset url under the repository's release
+    downloads moved to the store, and its home the shelf's page; JSON
+    strings, so a plain replace of each quoted value touches nothing else."""
+    text = text.replace('"home": %s' % json.dumps(REPO), '"home": %s' % json.dumps(HOME))
     return text.replace(json.dumps(DOWNLOAD)[:-1], json.dumps(STORE + "/")[:-1])
 
 
@@ -51,7 +54,7 @@ def main():
         print("make_index: this is moy's index maker, and moy is not here (see "
               "install.py)", file=sys.stderr)
         return 2
-    code = subprocess.call(moy + ["index", ROOT, "--name", NAME, "--home", HOME,
+    code = subprocess.call(moy + ["index", ROOT, "--name", NAME, "--home", REPO,
                                   "--mirror", MIRROR])
     if code:
         return code

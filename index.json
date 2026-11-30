@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Moybyte carts",
-  "home": "https://github.com/moybyte-org/carts",
+  "home": "https://os.moybyte.com/carts/",
   "carts": [
     {
       "id": "doom",

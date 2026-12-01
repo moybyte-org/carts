@@ -15,7 +15,8 @@ Every path the index names relative to itself is a file of this repository
 copied byte for byte, for sign_index.py to sign. Beside it, index.html is the
 shelf for a person: each cart's cover, name, version, licence and
 description (the index's, or else the first paragraph of the cart's
-README.md), and how to install it.
+README.md), and how to install it. Each cart's entry is anchored at its id,
+which makes it the "source" the index names for the cart (validate.HOME#<id>).
 
 A release asset's url is Moybyte's release bucket (validate.STORE,
 scripts/store.py), whose answers carry `Access-Control-Allow-Origin: *`; the
@@ -225,9 +226,10 @@ def shelf_page(index):
             meta.append(" and ".join([", ".join(chips[:-1]), chips[-1]] if len(chips) > 1 else chips))
         if lic.get("url"):
             meta.append('<a href="%s">%s</a>' % (e(lic["url"]), e(lic.get("spdx", "licence"))))
-        rows.append('<li>%s<div><h2>%s</h2><p class="meta">%s &middot; id <code>%s</code></p>'
-                    '<p>%s</p></div></li>'
-                    % ('<img src="%s" alt="">' % e(cover["url"]) if cover.get("url") else "",
+        rows.append('<li id="%s">%s<div><h2>%s</h2><p class="meta">%s &middot; id <code>%s</code>'
+                    '</p><p>%s</p></div></li>'
+                    % (e(cart.get("id")),
+                       '<img src="%s" alt="">' % e(cover["url"]) if cover.get("url") else "",
                        e(cart.get("name")), " &middot; ".join(meta), e(cart.get("id")),
                        e(blurb(cart))))
     return (PAGE % "\n".join(rows)).encode("utf-8")

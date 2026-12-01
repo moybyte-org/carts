@@ -9,7 +9,9 @@
 
 It builds nothing, signs nothing and needs no secret. It checks:
 
-  1. index.json against the version 1 schema;
+  1. index.json against the version 1 schema, its links on os.moybyte.com:
+     the home is the shelf's page (HOME), a cart's source its entry there
+     (HOME#<id>) and its release its release asset in the store (STORE);
   2. every carts/<id>/: cart.json and manifest.json well formed, and the
      index's entry equal to them -- runtime, memory, the console API level
      (moybyte.api, the entry's only moybyte field), licence, external files,
@@ -90,8 +92,10 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARTS = os.path.join(ROOT, "carts")
 INDEX = os.path.join(ROOT, "index.json")
-REPO_URL = "https://github.com/moybyte-org/carts"
 SITE = "os.moybyte.com/carts"
+# The shelf's page (scripts/pages.py writes it), the index's home; a cart's
+# "source" is its entry there, HOME#<id>.
+HOME = "https://%s/" % SITE
 # Where the release assets are served: Moybyte's release bucket, a folder per
 # release tag under carts/ (scripts/store.py puts them there).
 STORE = "https://os.moybyte.com/releases/carts"
@@ -310,7 +314,8 @@ def check_schema(index, rep):
     if index.get("version") != 1:
         rep.error("index.json: version must be 1")
     need(index, "name", str, "index.json", rep)
-    need(index, "home", "https", "index.json", rep)
+    if index.get("home") != HOME:
+        rep.error("index.json: home must be the shelf's page, %s" % HOME)
     carts = index.get("carts")
     if not isinstance(carts, list):
         rep.error("index.json: carts must be a list")
@@ -347,12 +352,16 @@ def check_schema(index, rep):
         need(cart, "licence", dict, where, rep)
         need(lic, "spdx", str, where + " licence", rep)
         check_file_ref(lic, where + " licence", rep)
-        need(cart, "source", "https", where, rep)
-        need(cart, "release", "https", where, rep)
+        if cart.get("source") != shelf_link(cid):
+            rep.error("%s: source must be its entry on the shelf's page, %s"
+                      % (where, shelf_link(cid)))
         assets = cart.get("assets")
         if not isinstance(assets, list) or not assets:
             rep.error("%s: assets must be a non-empty list" % where)
             assets = []
+        if not assets or not isinstance(assets[0], dict) or (
+                cart.get("release") != assets[0].get("url")):
+            rep.error("%s: release must be its release asset's url, under %s/" % (where, STORE))
         for asset in assets:
             aw = "%s asset %s" % (where, asset.get("name") if isinstance(asset, dict) else "?")
             name = need(asset, "name", str, aw, rep)
@@ -410,7 +419,7 @@ def check_schema(index, rep):
                 if (not isinstance(urls, list) or not urls
                         or not all(isinstance(u, str) and u.startswith("https://") for u in urls)):
                     rep.error("%s: archive urls must be a list of https URLs" % ew)
-                elif any(u.startswith((REPO_URL, STORE)) or SITE in u for u in urls):
+                elif any(u.startswith(STORE) or SITE in u for u in urls):
                     rep.error("%s: the archive is its publisher's; this repository's copy "
                               "is its mirror" % ew)
                 if arc.get("format") != "tar.gz":
@@ -715,7 +724,7 @@ def check_carts(index, rep):
             if entry.get(key) != meta.get(key, [] if key == "chips" and folder_cart else None):
                 rep.error("%s: %s is %r; cart.json says %r"
                           % (where, key, entry.get(key), meta.get(key)))
-        if entry.get("release") != "%s/releases/tag/%s" % (REPO_URL, meta.get("release")):
+        if entry.get("release") != asset_url(meta.get("release"), "%s.zip" % meta.get("folder")):
             rep.error("%s: release is not cart.json's tag %s" % (where, meta.get("release")))
         for key in ("runtime", "memory"):
             if entry.get(key) != manifest.get(key):
@@ -729,9 +738,6 @@ def check_carts(index, rep):
         if entry.get("licence", {}).get("spdx") != lic.get("spdx"):
             rep.error("%s: the licence is not cart.json's %s" % (where, lic.get("spdx")))
         same_file(entry.get("licence"), cid, lic.get("file"), where + " licence", rep)
-        commit = entry.get("build", {}).get("commit")
-        if entry.get("source") != "%s/tree/%s/carts/%s" % (REPO_URL, commit, cid):
-            rep.error("%s: source must be carts/%s at the build's commit" % (where, cid))
 
         main = manifest.get("main", "main.wasm")
         for asset in entry.get("assets", []):
@@ -1014,6 +1020,11 @@ def check_licences(root, index, rep):
 
 
 # -- 4. the release assets --------------------------------------------------------------
+
+
+def shelf_link(cart_id):
+    """A cart's entry on the shelf's page."""
+    return "%s#%s" % (HOME, cart_id)
 
 
 def asset_url(tag, name):

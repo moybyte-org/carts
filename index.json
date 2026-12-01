@@ -28,8 +28,8 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/1de9d68da18676fcfe628fb6abf33a9a8f016dbc/carts/doom",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/doom-v5",
+      "source": "https://os.moybyte.com/carts/#doom",
+      "release": "https://os.moybyte.com/releases/carts/doom-v5/doom.moy.zip",
       "assets": [
         {
           "name": "doom.moy.zip",
@@ -179,8 +179,8 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/130073a3c9161d384eb79bcc8ddde697897afd4f/carts/esp88",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/esp88-v4",
+      "source": "https://os.moybyte.com/carts/#esp88",
+      "release": "https://os.moybyte.com/releases/carts/esp88-v4/esp88.moy.zip",
       "assets": [
         {
           "name": "esp88.moy.zip",
@@ -314,8 +314,8 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/efed6deda1a31c155e8ae687779ffe8a87129e30/carts/moymesh",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/moymesh-v2",
+      "source": "https://os.moybyte.com/carts/#moymesh",
+      "release": "https://os.moybyte.com/releases/carts/moymesh-v2/moymesh.moy.zip",
       "assets": [
         {
           "name": "moymesh.moy.zip",
@@ -388,8 +388,8 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/130073a3c9161d384eb79bcc8ddde697897afd4f/carts/teapot",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/teapot-v4",
+      "source": "https://os.moybyte.com/carts/#teapot",
+      "release": "https://os.moybyte.com/releases/carts/teapot-v4/teapot.moy.zip",
       "assets": [
         {
           "name": "teapot.moy.zip",

@@ -38,8 +38,13 @@ A release asset's "url" is Moybyte's release bucket, STORE/<tag>/<asset name>
 (validate.STORE; scripts/store.py puts it there), the canonical copy. Every
 release asset also has a MIRROR, releases/<tag>/<asset name>: a second copy
 the shelf's site serves beside the index (scripts/pages.py), which a browser
-console reads first. The index's home is the shelf's page, HOME, which
-pages.py writes as the site's index.html.
+console reads first.
+
+Every link is on os.moybyte.com, as validate.py's schema check holds it: the
+index's home is the shelf's page (validate.HOME, which pages.py writes as
+the site's index.html), a cart's "source" its entry there (HOME#<id>), and
+its "release" its release asset's url in the store. A kept entry gets them
+too.
 
 Paths inside the repository (the licence texts, the cover, the mirrors) are
 relative to index.json, which is how the shelf's site serves them beside it;
@@ -59,12 +64,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from validate import COVER_SIZE, STORE, Report, check_schema, cover_problem  # noqa: E402
+from validate import (COVER_SIZE, HOME, STORE, Report, check_schema, cover_problem,  # noqa: E402
+                      shelf_link)
 
 INDEX_VERSION = 1
 NAME = "Moybyte carts"
-REPO = "https://github.com/moybyte-org/carts"
-HOME = "https://os.moybyte.com/carts/"
 MIRROR = "releases"
 
 SPDX_NAMES = {
@@ -317,8 +321,8 @@ def index_entry(root, cart_id, built):
         "memory": manifest.get("memory"),
         "chips": meta.get("chips", []),
         "licence": licence,
-        "source": built["source"],
-        "release": "%s/releases/tag/%s" % (REPO, meta["release"]),
+        "source": shelf_link(cart_id),
+        "release": download + asset["name"],
         "assets": [{
             "name": asset["name"],
             "url": download + asset["name"],
@@ -343,6 +347,15 @@ def index_entry(root, cart_id, built):
     return entry
 
 
+def with_links(entry):
+    """`entry` with its source and release on os.moybyte.com, as index_entry
+    writes them: its entry on the shelf's page, and its release asset's url."""
+    entry = dict(entry)
+    entry["source"] = shelf_link(entry["id"])
+    entry["release"] = entry["assets"][0]["url"]
+    return entry
+
+
 # -- the index ----------------------------------------------------------------------
 
 def write_index(root=ROOT, log=print):
@@ -362,7 +375,7 @@ def write_index(root=ROOT, log=print):
             entry = index_entry(root, cart_id, _load(built))
             log("%s: from %s" % (cart_id, os.path.relpath(built, root)))
         elif cart_id in kept:
-            entry = kept[cart_id]
+            entry = with_links(kept[cart_id])
             log("%s: kept (not built here)" % cart_id)
         else:
             log("%s: not built and not in the index; left out" % cart_id)

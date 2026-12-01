@@ -34,6 +34,9 @@ the app's default shelf. A release's assets are served from Moybyte's release
 bucket, `https://os.moybyte.com/releases/carts/<tag>/<asset>`, and the index
 also names a **mirror** of each beside itself, `releases/<tag>/<asset>`,
 which a browser console reads first. The bucket stays the canonical copy.
+Every link the index names is on os.moybyte.com: its home is the shelf's
+page, `https://os.moybyte.com/carts/`, a cart's `source` is its entry there
+(`#<id>`), and its `release` is its asset in the bucket.
 
 ## Carts
 

@@ -63,7 +63,6 @@ class Index(unittest.TestCase):
         os.makedirs(self.dist)
         with open(os.path.join(self.dist, "build.json"), "w") as f:
             json.dump({"id": ID, "commit": "a" * 40,
-                       "source": "%s/tree/%s/carts/%s" % (validate.REPO_URL, "a" * 40, ID),
                        "asset": {"name": "blink.moy.zip", "size": 10, "sha256": "b" * 64},
                        "files": {"main.lua": {"size": 1, "sha256": "c" * 64}}}, f)
 
@@ -97,6 +96,8 @@ class Index(unittest.TestCase):
         self.assertEqual(entry["licence"]["url"], "carts/blink/LICENSE.txt")
         self.assertEqual(entry["assets"][0]["url"], url)
         self.assertEqual(entry["assets"][0]["mirror"], "releases/blink-v1/blink.moy.zip")
+        self.assertEqual(entry["source"], "https://os.moybyte.com/carts/#blink")
+        self.assertEqual(entry["release"], url)
         self.assertEqual(list(entry["assets"][0]), ["name", "url", "mirror", "size", "sha256",
                                                     "files"])
         self.assertNotIn("source_asset", entry)
@@ -108,6 +109,34 @@ class Index(unittest.TestCase):
         self.unbuild()
         self.run_maker()
         self.assertEqual(self.raw(), first)
+
+    def test_a_kept_entry_s_links_move_to_os_moybyte_com(self):
+        self.run_maker()
+        with open(os.path.join(self.root, "index.json")) as f:
+            index = json.load(f)
+        github = "https://github.com/moybyte-org/carts"
+        index["carts"][0]["source"] = "%s/tree/%s/carts/%s" % (github, "a" * 40, ID)
+        index["carts"][0]["release"] = "%s/releases/tag/blink-v1" % github
+        with open(os.path.join(self.root, "index.json"), "w") as f:
+            json.dump(index, f)
+        self.unbuild()
+        entry = self.run_maker()
+        self.assertEqual(entry["source"], validate.shelf_link(ID))
+        self.assertEqual(entry["release"], entry["assets"][0]["url"])
+
+    def test_the_schema_refuses_a_link_off_os_moybyte_com(self):
+        entry = self.run_maker()
+        github = "https://github.com/moybyte-org/carts"
+        for key, value in (("home", github), ("source", github + "/tree/main/carts/blink"),
+                           ("release", github + "/releases/tag/blink-v1")):
+            index = {"version": 1, "name": "x", "home": validate.HOME, "carts": [dict(entry)]}
+            if key == "home":
+                index["home"] = value
+            else:
+                index["carts"][0][key] = value
+            rep = validate.Report()
+            validate.check_schema(index, rep)
+            self.assertTrue(any(key in e for e in rep.errors), (key, rep.errors))
 
     def test_a_cart_neither_built_nor_indexed_is_left_out(self):
         self.unbuild()
@@ -157,7 +186,7 @@ class Index(unittest.TestCase):
         keys = list(entry)
         self.assertEqual(keys[keys.index("chips") + 1], "moybyte")
         rep = validate.Report()
-        validate.check_schema({"version": 1, "name": "x", "home": validate.REPO_URL,
+        validate.check_schema({"version": 1, "name": "x", "home": validate.HOME,
                                "carts": [entry]}, rep)
         self.assertEqual(rep.errors, [])
         self.unbuild()

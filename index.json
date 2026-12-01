@@ -6,7 +6,7 @@
     {
       "id": "doom",
       "name": "Doom",
-      "version": 5,
+      "version": 6,
       "folder": "doom.moy",
       "runtime": "wasm",
       "memory": 30,
@@ -28,22 +28,22 @@
         "w": 128,
         "h": 128
       },
-      "source": "https://github.com/moybyte-org/carts/tree/1de9d68da18676fcfe628fb6abf33a9a8f016dbc/carts/doom",
-      "release": "https://github.com/moybyte-org/carts/releases/tag/doom-v5",
+      "source": "https://github.com/moybyte-org/carts/tree/ad5da2564c959621e8c3cf8d2b939e8964637723/carts/doom",
+      "release": "https://github.com/moybyte-org/carts/releases/tag/doom-v6",
       "assets": [
         {
           "name": "doom.moy.zip",
-          "url": "https://github.com/moybyte-org/carts/releases/download/doom-v5/doom.moy.zip",
-          "mirror": "releases/doom-v5/doom.moy.zip",
-          "size": 1952604,
-          "sha256": "095d140eaaa50dae42d022d9047c9d27d3365efa4b8f120f676a118d2db6d021",
+          "url": "https://github.com/moybyte-org/carts/releases/download/doom-v6/doom.moy.zip",
+          "mirror": "releases/doom-v6/doom.moy.zip",
+          "size": 1952650,
+          "sha256": "a5e32e168c79ee0b931e3a39ae10e188bf10c31372835378c5f384f47ef92b7a",
           "files": {
             "LICENSES.txt": {
               "sha256": "2201b5ef20bd207863737fadbf3fa6ceedee0b4e5cbd8374a028a52b79308bf8",
               "size": 25731
             },
             "SOURCE.txt": {
-              "sha256": "d2734e223d8a088d29a395bb0dd0a8d21009d1c5d074ccd569a5889e40ae3efe",
+              "sha256": "2d1d74aa36ab8898db449c23d6116982844ccdfc52d3b1f834a10e3810c170ec",
               "size": 2836
             },
             "config.json": {
@@ -55,29 +55,29 @@
               "size": 5447
             },
             "main.esp32p4.f2.aot": {
-              "sha256": "ffb95d29656296749c46c933e647705c248da86c6514d55a9f2a169f431dd5b2",
-              "size": 737565
+              "sha256": "e5a1452e6157ad0c3813bc6a00efbc81ef9cf88d44b3fc7829a7fef081827661",
+              "size": 737569
             },
             "main.esp32s3.f2.aot": {
-              "sha256": "aed00a9e54127d7a1b30372b88d617c90f0b83d67525b4ba44d14357d136a23c",
-              "size": 718625
+              "sha256": "8539f8b159e97871db6b4931de71abdaeda62c45f2857fb5b5324026c5107df7",
+              "size": 718665
             },
             "main.wasm": {
-              "sha256": "efaf26200ec401285abcff3c250b36ad7c4d9e8761f206ec1fbeff101cfbb246",
-              "size": 461158
+              "sha256": "363250f2f186bfb97db235ba6eed05b041361ff0d54f7756a09f639a93119dc8",
+              "size": 461160
             },
             "manifest.json": {
-              "sha256": "8b6fcd464afa68639bb57d8df1fe4b06138579cd9b0b2fe052afdc615ee8d799",
+              "sha256": "a25903c5bfe94f62c8ef9ce4de5b309565a963953f0f54f041a6df376d3a0c1b",
               "size": 234
             }
           }
         }
       ],
       "source_asset": {
-        "name": "doom-v5-source.tar.gz",
-        "url": "https://github.com/moybyte-org/carts/releases/download/doom-v5/doom-v5-source.tar.gz",
-        "size": 523628,
-        "sha256": "4770ed614333e35ae33623fef5eb633b9c8ea969ea98a99a65487a9cce9a29d3"
+        "name": "doom-v6-source.tar.gz",
+        "url": "https://github.com/moybyte-org/carts/releases/download/doom-v6/doom-v6-source.tar.gz",
+        "size": 524661,
+        "sha256": "f0d5f071d7305b5d16e40f4f9496845aedd0020606359f92c749de613ea062b1"
       },
       "external": [
         {
@@ -104,7 +104,7 @@
         }
       ],
       "build": {
-        "commit": "1de9d68da18676fcfe628fb6abf33a9a8f016dbc",
+        "commit": "ad5da2564c959621e8c3cf8d2b939e8964637723",
         "keys": {
           "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 0\n",
           "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 0\n"
@@ -112,13 +112,13 @@
         "modules": {
           "esp32p4": {
             "name": "main.esp32p4.f2.aot",
-            "unsigned_sha256": "12ccddb1fcd229453448394b1b7905ebe43f5eb706983740ccae9a45791ce26e",
-            "unsigned_size": 737293
+            "unsigned_sha256": "e46a24e56fb245a62ead834a0f8e2eec667c0817ebb4b156fe9aa440f84b739d",
+            "unsigned_size": 737297
           },
           "esp32s3": {
             "name": "main.esp32s3.f2.aot",
-            "unsigned_sha256": "438fc48ffa8b6d85d5d6df2f074b125ef25b82a0e7cdc2a8c5819890600d3f36",
-            "unsigned_size": 718353
+            "unsigned_sha256": "9e47e84dceee85eed3bb4dbd05452004469f793ff52b87c4dc725926f125ff4c",
+            "unsigned_size": 718393
           }
         },
         "pins": {

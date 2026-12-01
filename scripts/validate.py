@@ -97,6 +97,10 @@ HEX64 = re.compile(r"^[0-9a-f]{64}$")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 RUNTIMES = ("lua", "python", "wasm", "theme")
+# The moy-spec format levels a cart may name (SPEC.md 13): the lowest console
+# level it runs on. Level 2 is touch(i, out); a compiled cart that imports
+# touch names it, since a level-1 console's touch(out) cannot link it.
+FORMATS = ("moy-1", "moy-2")
 # The carts whose folder as committed, cart.json aside, is their zip: a theme
 # package and a Lua cart. Nothing in them is compiled, so they name no chip and
 # plan no memory, and the zip is their source.
@@ -435,8 +439,8 @@ def check_manifest(cart_id, manifest, rep):
     if not isinstance(manifest, dict):
         rep.error("%s: not an object" % where)
         return
-    if manifest.get("format") != "moy-1":
-        rep.error("%s: format must be \"moy-1\"" % where)
+    if manifest.get("format") not in FORMATS:
+        rep.error("%s: format must be one of %s" % (where, ", ".join(FORMATS)))
     if not isinstance(manifest.get("title"), str) or not manifest["title"]:
         rep.error("%s: title must be a non-empty string" % where)
     runtime = manifest.get("runtime")

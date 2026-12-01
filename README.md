@@ -125,8 +125,10 @@ os.moybyte.com serves at `/carts/` (Moybyte's `tools/site_local.sh --carts`).
 It takes each release asset the index names from a build here (`build/dist/`)
 or from the bucket, checks it against the index's size and sha256, and
 publishes Doom's WAD as above; an index ahead of its release assembles
-nothing. `scripts/sign_index.py` then signs the folder's `index.json` with the
-review key. `scripts/store.py` puts a release's assets in the bucket, and
+nothing. The folder's `index.json` is then signed with Moybyte's release key
+(`tools/ota_sign.py sign-index` in a Moybyte checkout), which every console
+holds and reads as reviewed; `scripts/sign_index.py` signs with the review key
+instead, which lived only as this repository's GitHub secret. `scripts/store.py` puts a release's assets in the bucket, and
 `scripts/make_index.py` writes the index after `scripts/build.py`, mirrors
 included: an entry for each cart built here, from its
 `build/dist/<id>/build.json`, and the entry the index already has for each
@@ -138,8 +140,8 @@ says where each field comes from.
 python3 scripts/make_index.py
 python3 scripts/store.py              # wrangler, signed in to the bucket
 python3 scripts/pages.py --out _site
-MOYBYTE_REVIEW_KEY="$(cat review_key.pem)" python3 scripts/sign_index.py _site/index.json
+python3 ../moybyte/tools/ota_sign.py sign-index _site/index.json --key ~/.moybyte-ota-signing-key.pem
 ```
 
-`.github/workflows/pages.yml` assembles and signs the same folder for this
-repository's GitHub Pages.
+Then Moybyte's `tools/site_local.sh --carts ../carts/_site` and
+`tools/site_deploy_cf.sh`, from a checkout of its master, publish the folder.

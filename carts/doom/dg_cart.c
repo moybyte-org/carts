@@ -55,7 +55,7 @@ MOY("write") int32_t moy_write(const char *path, int32_t path_len, const void *d
 MOY("time") int32_t moy_time(void);
 MOY("btn") int32_t moy_btn(int32_t b, int32_t player);
 MOY("key") int32_t moy_key(int32_t code);
-MOY("touch") int32_t moy_touch(int32_t *out);
+MOY("touch") int32_t moy_touch(int32_t i, int32_t *out);
 MOY("cfg") int32_t moy_cfg(const char *key, int32_t key_len, char *dst, int32_t dst_len);
 MOY("pmem") int32_t moy_pmem(int32_t slot, int32_t v, int32_t write);
 MOY("quit") void moy_quit(void);
@@ -353,7 +353,7 @@ static unsigned char key_for(int b)
 static unsigned touch_buttons(void)
 {
     int32_t t[4];
-    if (!moy_touch(t) || !t[3])
+    if (!moy_touch(0, t) || !t[3])
         return 0;
     int col = t[0] < W / 4 ? 0 : t[0] >= W - W / 4 ? 2 : 1;
     int row = t[1] < H / 3 ? 0 : t[1] >= H - H / 3 ? 2 : 1;

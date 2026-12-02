@@ -162,6 +162,11 @@ class Lua(unittest.TestCase):
         entry["chips"] = ["esp32s3"]
         self.assertFails("a lua cart is compiled for no chip", index)
 
+    def test_a_game_s_data_passes(self):
+        for fn in ("sprites.moygfx", "map.moymap", "flags.moyflags", "sounds.json"):
+            self.write(fn, "00\n")
+        self.assertEqual(self.errors(), [])
+
     # -- refused ------------------------------------------------------------------
 
     def test_a_missing_main_or_service_is_refused(self):
@@ -183,6 +188,9 @@ class Lua(unittest.TestCase):
         self.write("helper.py", "print(1)\n")
         self.assertFails("carts/chat/helper.py: a Lua cart holds its scripts")
         os.remove(self.path("carts", ID, "helper.py"))
+        self.write("tiles.moygfx", "00\n")
+        self.assertFails("carts/chat/tiles.moygfx: a Lua cart holds its scripts")
+        os.remove(self.path("carts", ID, "tiles.moygfx"))
         os.makedirs(self.path("carts", ID, "lib"))
         self.assertFails("carts/chat/lib: a Lua cart's folder is flat")
 

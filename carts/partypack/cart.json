@@ -1,0 +1,11 @@
+{
+  "id": "partypack",
+  "name": "Moy Party Pack",
+  "version": 3,
+  "release": "partypack-v3",
+  "folder": "partypack.moy",
+  "licence": {
+    "spdx": "MIT",
+    "file": "LICENSE.txt"
+  }
+}

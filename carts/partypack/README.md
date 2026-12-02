@@ -12,3 +12,9 @@ whose one button is that player's button and whose LED the host lights.
 The cart is `main.lua` over its sprite sheet (`sprites.moygfx`) and sounds
 (`sounds.json`). Its radio frames (port 42, magic `MP`) are the ones Zero
 Button Mode speaks, so a change to them changes that too.
+
+Where the radio's port does not open, the lobby says why in words a player
+can act on (`RADIO_WHY` in `main.lua`, one entry for each code name
+`moybyte.dev_open` answers): no radio on this console, the "Talk to nearby
+consoles" permission turned off, another app holding the port, or a radio
+that would not start.

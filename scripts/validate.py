@@ -59,8 +59,9 @@ It builds nothing, signs nothing and needs no secret. It checks:
      its main, each of its `moybyte.entries` and each script its `sources`
      lists (main among them, where it lists any) are .lua scripts in its
      folder; the folder is flat and holds its scripts, manifest.json,
-     config.json, licence texts (*.txt), README.md and cover.png, and no
-     other code; and like a theme it names no chips or memory and has no
+     config.json, licence texts (*.txt), README.md, cover.png and a game's
+     data (LUA_DATA: sprites.moygfx, map.moymap, flags.moyflags,
+     sounds.json), and no other code; and like a theme it names no chips or memory and has no
      source bundle: its zip is the committed folder, cart.json aside, byte
      for byte;
   7. the whole history, every ref: no WAD and no private key was ever
@@ -101,8 +102,12 @@ RUNTIMES = ("lua", "python", "wasm", "theme")
 # package and a Lua cart. Nothing in them is compiled, so they name no chip and
 # plan no memory, and the zip is their source.
 FOLDER_RUNTIMES = ("theme", "lua")
-# What a Lua cart's folder holds beside manifest.json and cover.png.
+# What a Lua cart's folder holds beside manifest.json and cover.png: its
+# scripts, licence texts, README and config, and a game's data under the names
+# moy-spec's SPEC.md gives them (its sprite sheet, map, sprite flags and
+# sounds), which a console reads as data and never runs.
 LUA_FILES = (".lua", ".txt", ".md", "config.json")
+LUA_DATA = ("sprites.moygfx", "map.moymap", "flags.moyflags", "sounds.json")
 CHIPS = ("esp32s3", "esp32p4")
 MAX_PAGES = 65536
 
@@ -486,10 +491,10 @@ def check_lua(folder, cart_id, meta, manifest, rep):
             continue
         if os.path.isdir(path):
             rep.error("%s/%s: a Lua cart's folder is flat; it holds no folders" % (where, fn))
-        elif not plain_name(fn) or not fn.endswith(LUA_FILES):
+        elif not plain_name(fn) or not (fn.endswith(LUA_FILES) or fn in LUA_DATA):
             rep.error("%s/%s: a Lua cart holds its scripts (*.lua), manifest.json, "
-                      "config.json, licence texts (*.txt), README.md and cover.png, and "
-                      "nothing else" % (where, fn))
+                      "config.json, licence texts (*.txt), README.md, cover.png and a "
+                      "game's data (%s), and nothing else" % (where, fn, ", ".join(LUA_DATA)))
     mb = manifest.get("moybyte") if isinstance(manifest.get("moybyte"), dict) else {}
     entries = mb.get("entries") if isinstance(mb.get("entries"), dict) else {}
     scripts = [("main", manifest.get("main"))] + sorted(entries.items())

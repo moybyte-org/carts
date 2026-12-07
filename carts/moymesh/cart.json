@@ -1,8 +1,8 @@
 {
   "id": "moymesh",
   "name": "Moy Mesh",
-  "version": 4,
-  "release": "moymesh-v4",
+  "version": 5,
+  "release": "moymesh-v5",
   "folder": "moymesh.moy",
   "licence": {
     "spdx": "MIT",

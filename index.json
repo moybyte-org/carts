@@ -295,7 +295,7 @@
       "id": "moymesh",
       "name": "Moy Mesh",
       "description": "Text messages on the LoRa radio: Meshtastic's channels, and direct messages to a node under its key. Works with Meshtastic.",
-      "version": 4,
+      "version": 5,
       "folder": "moymesh.moy",
       "runtime": "lua",
       "memory": null,
@@ -318,14 +318,14 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#moymesh",
-      "release": "https://os.moybyte.com/releases/carts/moymesh-v4/moymesh.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/moymesh-v5/moymesh.moy.zip",
       "assets": [
         {
           "name": "moymesh.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/moymesh-v4/moymesh.moy.zip",
-          "mirror": "releases/moymesh-v4/moymesh.moy.zip",
-          "size": 109051,
-          "sha256": "0de2dbbf2f88965bcd7539d40acea0c1ba8c46b5b4ac519ab038f93d729b2a16",
+          "url": "https://os.moybyte.com/releases/carts/moymesh-v5/moymesh.moy.zip",
+          "mirror": "releases/moymesh-v5/moymesh.moy.zip",
+          "size": 108885,
+          "sha256": "40729da010beb07927ad6407cf36afb232c0d665b5d47f0fd9ebec68df2e7d48",
           "files": {
             "LICENSE.txt": {
               "sha256": "b405680e72b1cea95fea5072fd140185d793e860867f3d9f66d4af244dcd0d5a",
@@ -340,11 +340,11 @@
               "size": 738
             },
             "main.lua": {
-              "sha256": "5af67bd9554b06c6e707b92778c968b82c8ec9f68daf7e146c69edfddf2cb7f2",
-              "size": 41447
+              "sha256": "ea112186ac93884b90063ee19441fb834e6c01268686a5477d74f99992e78f4c",
+              "size": 41281
             },
             "manifest.json": {
-              "sha256": "9bbb4124f4e3cb4ba7c52b95af0aa6e7df9fb154453331c13b8e7ee382b095ec",
+              "sha256": "2fc6f9da34fbaf22ba4c9111d60098ab4cc67e9c7ae4056d13d9949bd53204f9",
               "size": 675
             },
             "mesh.lua": {
@@ -360,7 +360,7 @@
       ],
       "external": [],
       "build": {
-        "commit": "5efa88ec49f967e6076562c8c111e26575dde707",
+        "commit": "b68736a275f4d63b0423d8a7726a5226019d4a8a",
         "keys": {},
         "modules": {},
         "pins": {}

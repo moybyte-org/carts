@@ -20,7 +20,8 @@
       "lora",
       "prefs",
       "clipboard",
-      "autostart"
+      "autostart",
+      "notifications"
     ],
     "required": [
       "lora",

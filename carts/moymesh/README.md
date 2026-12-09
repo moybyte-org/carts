@@ -32,7 +32,9 @@ channel's and every node's thread in the app's prefs (`log`), the fullest
 thread giving up its oldest first. It is the log's one writer: it holds the
 log in memory from its start, writes it once a callback that changed it is
 done, writes the nodes in a callback of their own, and tells the window
-`heard` and `nodes`. Both run `mesh.lua` first (the manifest's
+`heard` and `nodes`. A message heard from another node is the console's
+notification too (`notifications`), one a thread, each new message replacing
+its last; opening it brings the window to the front. Both run `mesh.lua` first (the manifest's
 `sources`), which holds the app's id, the regions and presets, the radio's
 setup (region, preset, frequency slot, hop limit, up to eight channels) and
 Meshtastic's channel links (`meshtastic.org/e/#...`), read into a preview the

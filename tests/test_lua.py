@@ -34,7 +34,8 @@ import validate  # noqa: E402
 ID = "chat"
 
 
-class Lua(unittest.TestCase):
+class LuaCase(unittest.TestCase):
+    """A temporary repository holding the Lua cart carts/chat/."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -121,12 +122,15 @@ class Lua(unittest.TestCase):
         from build.json."""
         commit = self.commit()
         with contextlib.redirect_stdout(io.StringIO()):
-            info = build.build(ID, self.path("build"), None, commit)
+            info = build.build(ID, self.path("build"), None, commit, signed=False)
         entry = make_index.with_mirror(
             make_index.index_entry(self.root, ID, info), make_index.MIRROR)
         index = self.index()
         index["carts"].append(entry)
         return index, entry, info
+
+
+class Lua(LuaCase):
 
     def test_build_and_validate_name_the_same_folder_carts(self):
         self.assertEqual(build.FOLDER_RUNTIMES, validate.FOLDER_RUNTIMES)
@@ -208,7 +212,105 @@ class Lua(unittest.TestCase):
         os.remove(self.path("carts", ID, "service.lua"))
         commit = self.commit()
         with self.assertRaisesRegex(build.BuildError, "not a lua cart a console loads"):
-            build.build(ID, self.path("build"), None, commit)
+            build.build(ID, self.path("build"), None, commit, signed=False)
+
+
+MOYBYTE = os.environ.get("MOYBYTE_CHECKOUT") or os.path.join(os.path.dirname(ROOT), "moybyte")
+
+
+def signing_ready():
+    """Why the signed build cannot run here, or None: it needs a moybyte
+    checkout holding build.LUA_COMMIT, a C compiler and `cryptography`."""
+    if subprocess.run(["git", "-C", MOYBYTE, "cat-file", "-e", build.LUA_COMMIT],
+                      capture_output=True).returncode:
+        return "no moybyte checkout with %s at %s" % (build.LUA_COMMIT[:12], MOYBYTE)
+    if not (shutil.which(os.environ.get("CC") or "cc") or shutil.which("gcc")):
+        return "no C compiler"
+    try:
+        import cryptography  # noqa: F401
+    except ImportError:
+        return "no cryptography"
+    return None
+
+
+@unittest.skipIf(signing_ready(), signing_ready())
+class SignedLua(LuaCase):
+    """A Lua cart built signed: each script's chunk beside it, signed with a
+    throwaway key the test names as the trusted one (MOYBYTE_CODE_LUA_PUB), as
+    moybyte's own tests do; the real key is never read."""
+
+    def setUp(self):
+        super().setUp()
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        key = Ed25519PrivateKey.generate()
+        self.pem = key.private_bytes(serialization.Encoding.PEM,
+                                     serialization.PrivateFormat.PKCS8,
+                                     serialization.NoEncryption()).decode()
+        self.pub = key.public_key().public_bytes(serialization.Encoding.Raw,
+                                                 serialization.PublicFormat.Raw).hex()
+        self.env = {k: os.environ.get(k) for k in
+                    (build.LUA_KEY_ENV, build.LUA_PUB_ENV, "HOME")}
+        os.environ["HOME"] = self.tmp          # no ~/.moybyte-lua-signing-key.pem
+        os.environ.pop(build.LUA_KEY_ENV, None)
+        os.environ[build.LUA_PUB_ENV] = self.pub
+
+    def tearDown(self):
+        for k, v in self.env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        super().tearDown()
+
+    def commit(self):
+        if os.path.isdir(self.path(".git")):
+            return self.git("rev-parse", "HEAD")
+        return super().commit()
+
+    def signed_build(self):
+        commit = self.commit()
+        with contextlib.redirect_stdout(io.StringIO()):
+            return commit, build.build(ID, self.path("build"), MOYBYTE, commit)
+
+    def test_a_signed_build_carries_each_scripts_chunk_and_verifies(self):
+        os.environ[build.LUA_KEY_ENV] = self.pem
+        commit, info = self.signed_build()
+        self.assertEqual(sorted(info["files"]), [
+            "LICENSE.txt", "README.md", "main.lua", "main.luac", "manifest.json",
+            "service.lua", "service.luac"])
+        self.assertEqual(info["keys"], {"lua": build.LUA_COMMIT})
+        entry = make_index.with_mirror(
+            make_index.index_entry(self.root, ID, info), make_index.MIRROR)
+        index = self.index()
+        index["carts"].append(entry)
+        self.assertEqual(self.errors(index), [])
+        rep = validate.Report()
+        self.assertTrue(validate.check_folder_source(entry, entry["assets"][0], ID, rep),
+                        rep.errors)
+        import store
+        self.assertIsNone(store.unsigned_lua(entry, entry["assets"][0]))
+        kept = os.path.join(self.tmp, "chat.moy.zip")
+        shutil.copy(self.path("build", "dist", ID, "chat.moy.zip"), kept)
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.verify_release(ID, [kept], MOYBYTE, commit)
+        # a chunk signed by another key is refused by the release's check
+        os.environ[build.LUA_PUB_ENV] = "00" * 32
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(build.BuildError, "signature"):
+                build.verify_release(ID, [kept], MOYBYTE, commit)
+
+    def test_no_key_or_another_key_builds_nothing_and_unsigned_is_not_published(self):
+        with self.assertRaisesRegex(build.BuildError, "no Lua signing key"):
+            self.signed_build()
+        os.environ[build.LUA_KEY_ENV] = self.pem
+        os.environ[build.LUA_PUB_ENV] = "00" * 32
+        with self.assertRaisesRegex(build.BuildError, "not the one the consoles trust"):
+            self.signed_build()
+        index, entry, _info = self.built_entry()
+        import store
+        self.assertIn("built without the Lua signing key",
+                      store.unsigned_lua(entry, entry["assets"][0]))
 
 
 if __name__ == "__main__":

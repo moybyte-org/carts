@@ -101,7 +101,13 @@ each a `.lua`), its manifest and config, its licence, a README, a cover and
 a game's data under moy-spec's names (`sprites.moygfx`, `map.moymap`,
 `flags.moyflags`, `sounds.json`), flat, and nothing else that is code. It has no recipe, chips or source bundle:
 `scripts/build.py <id>` packs the committed folder, `cart.json` aside, byte
-for byte, and the zip is its source. `scripts/validate.py`'s `check_lua`
+for byte, and the zip is its source, with each script's signed chunk beside
+it (`x.luac`: the script compiled by Moybyte's Lua VM, signed with
+Moybyte's Lua signing key), which lets a console run its code in place from
+flash. The build reads the VM from a local moybyte checkout (`--moybyte`)
+and refuses to make a Lua cart without the key; `--unsigned` makes one with
+no chunks, whose scripts a console runs from RAM, and `scripts/store.py`
+publishes no Lua cart without them. `scripts/validate.py`'s `check_lua`
 says the rest.
 
 A theme package is data a console's theme loader validates, and nothing in

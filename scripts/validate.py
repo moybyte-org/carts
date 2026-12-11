@@ -764,7 +764,10 @@ def check_carts(index, rep):
             want = [main, "manifest.json", "LICENSES.txt", "SOURCE.txt"]
             if folder_cart:
                 want = folder_files(cid)
-                for fn in sorted(set(files) - set(want)):
+                extra = set(files) - set(want)
+                if manifest.get("runtime") == "lua" and extra == set(lua_chunks(want)):
+                    extra = set()          # its scripts' signed chunks (scripts/build.py)
+                for fn in sorted(extra):
                     rep.error("%s: %s is not in carts/%s/; a %s cart's zip is its folder"
                               % (aw, fn, cid, manifest.get("runtime")))
                 for fn in want:
@@ -1158,16 +1161,28 @@ def check_source_bundle(cart, data, where, rep):
     return ok
 
 
+def lua_chunks(names):
+    """The signed chunks a Lua cart's build puts beside its scripts
+    (scripts/build.py, LUA_COMMIT): `x.luac` for each `x.lua` of `names`."""
+    return sorted(n + "c" for n in names if n.endswith(".lua"))
+
+
 def check_folder_source(cart, asset, where, rep):
     """A theme or a Lua cart has no source bundle: its zip, already held to the
     index's list, is carts/<id>/ at the build commit, cart.json aside, byte for
-    byte."""
+    byte; a Lua cart's with each script's signed chunk beside it, or none
+    (an --unsigned build), which scripts/build.py --verify-release holds to
+    the script and the key the consoles trust."""
     commit = cart.get("build", {}).get("commit", "")
     top = "carts/%s/" % cart.get("id")
     listed = subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", commit, "--", top],
                             capture_output=True, text=True).stdout.split()
     want = sorted(p[len(top):] for p in listed if p != top + "cart.json")
-    files = asset.get("files", {})
+    files = dict(asset.get("files", {}))
+    chunks = lua_chunks(want) if cart.get("runtime") == "lua" else []
+    if chunks and sorted(n for n in files if n.endswith(".luac")) == chunks:
+        for n in chunks:
+            del files[n]
     if sorted(files) != want:
         rep.error("%s: the zip holds %s; carts/%s/ at %s holds %s"
                   % (where, sorted(files), cart.get("id"), commit[:12], want))

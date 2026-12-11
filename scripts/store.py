@@ -15,7 +15,9 @@ anything is sent. One the store already serves with those bytes is skipped,
 so a run cut short resumes; one it serves with other bytes is an error, and
 nothing is sent: a release's assets never change under their names. One the
 index names and no build here holds is an error too, unless the store
-already has it.
+already has it, and so is a Lua cart's zip without its scripts' signed chunks
+(scripts/build.py makes them with Moybyte's Lua signing key): nothing is
+published unsigned.
 
 The upload is `wrangler r2 object put --remote` (WRANGLER, the version
 moybyte's tools/release_store.py pins), signed in by `wrangler login` or
@@ -32,7 +34,8 @@ import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from validate import INDEX, ROOT, STORE, Report, fetch, load, sha256  # noqa: E402
+from validate import (INDEX, ROOT, STORE, Report, fetch, load, lua_chunks,  # noqa: E402
+                      sha256)
 
 BUCKET = "moybyte-releases"
 FOLDER = "carts"
@@ -40,12 +43,27 @@ WRANGLER = "wrangler@4.160.1"
 
 
 def assets(index):
-    """(cart id, asset) for every release asset the index names."""
+    """(cart, asset) for every release asset the index names."""
     for cart in index.get("carts", []):
         for asset in cart.get("assets", []):
-            yield cart["id"], asset
+            yield cart, asset
         if cart.get("source_asset"):
-            yield cart["id"], cart["source_asset"]
+            yield cart, cart["source_asset"]
+
+
+def unsigned_lua(cart, asset):
+    """Why a Lua cart's zip may not be published, or None: it lacks the signed
+    chunk of a script (scripts/build.py without the Lua signing key, or
+    --unsigned), whose code a console would then run from RAM."""
+    if cart.get("runtime") != "lua" or asset is cart.get("source_asset"):
+        return None
+    names = sorted(asset.get("files") or ())
+    missing = sorted(set(lua_chunks(names)) - set(names))
+    if missing:
+        return ("%s: built without the Lua signing key (no %s); a published Lua cart "
+                "carries its scripts' signed chunks (scripts/build.py)"
+                % (asset["name"], ", ".join(missing)))
+    return None
 
 
 def key_of(asset):
@@ -86,11 +104,15 @@ def main(argv=None):
         return 1
     puts = []
     try:
-        for cid, asset in assets(index):
+        for cart, asset in assets(index):
+            cid = cart["id"]
             key = key_of(asset)
             if served(asset):
                 print("store: %s is served already" % asset["url"])
                 continue
+            why = unsigned_lua(cart, asset)
+            if why:
+                raise ValueError(why)
             path = os.path.join(args.dist, cid, asset["name"])
             if not os.path.isfile(path):
                 raise ValueError("%s: no build here holds it (%s) and the store has none"

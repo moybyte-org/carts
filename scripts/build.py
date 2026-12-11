@@ -76,12 +76,21 @@ module, up to its signature, from the bundle alone.
 
 A THEME ("runtime": "theme", moybyte's docs/theming_2026-09.md) and a LUA
 CART ("runtime": "lua") have no recipe: the folder as committed, cart.json
-aside, is the cart, copied byte for byte and packed as any cart is. Nothing is
-compiled, signed or fetched, so it needs no key, no wasi-sdk and no moybyte
-checkout; it has no source bundle (the zip is its source) and its build.json
-names the commit with no keys, modules or pins. scripts/validate.py's
-check_theme and check_lua refuse a folder before it is packed, and
---verify-release holds a released zip to this build's byte for byte.
+aside, is the cart, copied byte for byte and packed as any cart is. A theme
+needs no key, no wasi-sdk and no moybyte checkout. A Lua cart's zip carries
+beside each script `x.lua` its signed chunk `x.luac` (LUA_COMMIT): the script
+dumped by moybyte's Lua VM, read from a local moybyte checkout (--moybyte)
+and compiled with this machine's C compiler, and signed with Moybyte's Lua
+signing key ($MOYBYTE_LUA_SIGNING_KEY, else ~/.moybyte-lua-signing-key.pem;
+never read out, printed or copied), which lets a console run it in place
+from flash. The build refuses to make a Lua cart without that key, or with
+another; --unsigned makes it with no chunks, whose scripts a console runs
+from RAM. Neither has a source bundle (the zip is its source) and its
+build.json names the commit with no modules or pins (a Lua cart's `keys`
+names the commit its chunks' VM is). scripts/validate.py's check_theme and
+check_lua refuse a folder before it is packed, and --verify-release holds a
+released zip to this build's byte for byte, a Lua cart's chunks each to this
+VM's dump of its script and a signature the consoles trust.
 
 REPRODUCIBLE: the engine's __FILE__ strings are mapped to bare file names,
 the zip's entries are sorted and STORED with a fixed time and mode, the
@@ -149,6 +158,21 @@ MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json"
 # path imports it.
 MOYBYTE_CHECK = ("device/moy_ota.py",
                  "deddc4e2c1a38f82fb24af796d367560eeefed42dadd3a6d0e8408ef25ce6e79")
+
+# A Lua cart's signed chunks (moybyte's tools/lua_sign.py): each script `x.lua`
+# compiled by moybyte's Lua VM and dumped stripped and aligned (tools/lua_dump.c),
+# its Ed25519 signature under Moybyte's Lua signing key after it, as `x.luac`
+# beside it, which a console commits into its code area and runs in place from
+# flash (a script without one, or one its image's key refuses, runs from RAM).
+# The chunk's format is the VM's, so the tools are read at the commit whose VM
+# the consoles run, the files below it held to their tree hash; the Lua VM's
+# own sources are listed from that commit (native/moy_lua/lua/, MIT, Lua.org).
+LUA_COMMIT = "1a17d3cc23d32ad3449f4b7bb75f8446eb65db8c"
+LUA_TOOLS = ("tools/lua_sign.py", "tools/lua_dump.c", "native/moy_lua/moy_strtof.c")
+LUA_VM = "native/moy_lua/lua/"
+LUA_TREE_SHA256 = "3fc7b1ee366e5dd7c9e196a8104cb8acbd9703a06c7ca253914eb29c42a45895"
+LUA_KEY_ENV = "MOYBYTE_LUA_SIGNING_KEY"
+LUA_PUB_ENV = "MOYBYTE_CODE_LUA_PUB"     # a test's key's public half, as moybyte's tests set it
 
 # wasi-sdk 24: clang 18 and wasi-libc.
 WASI_SDK_VERSION = "24.0"
@@ -229,6 +253,63 @@ def _moybyte_file(checkout, path):
             return r.stdout
     return _download("https://raw.githubusercontent.com/%s/%s/%s"
                      % (MOYBYTE_REPO, MOYBYTE_COMMIT, path))
+
+
+def lua_signer(checkout):
+    """moybyte's tools/lua_sign.py at LUA_COMMIT, imported from build/moybyte-lua/
+    once its files (LUA_TOOLS and the VM's) hash to LUA_TREE_SHA256. Its
+    dumper compiles the VM there with this machine's C compiler. Read from a
+    local moybyte checkout only: the VM's file list is that commit's tree."""
+    root = os.path.join(BUILD, "moybyte-lua", LUA_COMMIT[:12])
+    marker = os.path.join(root, ".checked")
+    if not os.path.isfile(marker):
+        if not checkout or subprocess.run(["git", "-C", checkout, "cat-file", "-e",
+                                           LUA_COMMIT], capture_output=True).returncode:
+            raise BuildError("a Lua cart's chunks are dumped by moybyte's VM at %s, which "
+                             "the moybyte checkout %r does not have (--moybyte)"
+                             % (LUA_COMMIT[:12], checkout))
+        vm = subprocess.run(["git", "-C", checkout, "ls-tree", "-r", "--name-only",
+                             LUA_COMMIT, "--", LUA_VM], capture_output=True, text=True,
+                            check=True).stdout.split()
+        have = {}
+        for path in LUA_TOOLS + tuple(vm):
+            r = subprocess.run(["git", "-C", checkout, "show", "%s:%s" % (LUA_COMMIT, path)],
+                               capture_output=True, check=True)
+            have[path] = r.stdout
+        got = tree_sha256(have)
+        if got != LUA_TREE_SHA256:
+            raise BuildError("moybyte %s: the Lua tools hash to %s; the pin is %s"
+                             % (LUA_COMMIT[:12], got, LUA_TREE_SHA256))
+        if os.path.isdir(root):
+            shutil.rmtree(root)
+        for path, data in have.items():
+            p = os.path.join(root, path)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(data)
+        with open(marker, "w") as f:
+            f.write(LUA_TREE_SHA256 + "\n")
+    spec = importlib.util.spec_from_file_location(
+        "moybyte_lua_sign", os.path.join(root, "tools", "lua_sign.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def lua_key(lua_sign):
+    """The Lua signing key's PEM (lua_sign.signing_key: $MOYBYTE_LUA_SIGNING_KEY,
+    else ~/.moybyte-lua-signing-key.pem), held to the public half the consoles
+    verify a chunk under; never read out, printed or copied."""
+    key = lua_sign.signing_key()
+    if key is None:
+        raise BuildError("no Lua signing key ($%s or %s); only Moybyte signs a release. "
+                         "--unsigned builds the cart without its chunks, whose scripts a "
+                         "console runs from RAM" % (LUA_KEY_ENV, lua_sign.DEFAULT_KEY))
+    trusted = os.environ.get(LUA_PUB_ENV) or lua_sign.PUBLIC_KEY
+    if lua_sign.public_hex(key) != trusted:
+        raise BuildError("the Lua signing key is not the one the consoles trust (its "
+                         "public half is not %s...)" % trusted[:16])
+    return key
 
 
 def moybyte_sets(recipe):
@@ -680,7 +761,7 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
     if meta["id"] != cart_id:
         raise BuildError("carts/%s/cart.json says its id is %r" % (cart_id, meta["id"]))
     if manifest.get("runtime") in FOLDER_RUNTIMES:
-        return build_folder(cart_id, meta, manifest, out_root, commit)
+        return build_folder(cart_id, meta, manifest, out_root, commit, checkout, signed)
     recipe = load_recipe(cart_id)
     wasm_module, wasm_cart, moybyte_root, moybyte_files = moybyte_tools(checkout, recipe)
     ota_sign = wasm_module.ota_sign
@@ -812,9 +893,10 @@ def folder_files(cart_id):
     return [n for n in names if n != "cart.json"]
 
 
-def build_folder(cart_id, meta, manifest, out_root, commit):
+def build_folder(cart_id, meta, manifest, out_root, commit, checkout=None, signed=True):
     """A theme package or a Lua cart: carts/<id>/ (cart.json aside) into its
-    zip, byte for byte. Returns build.json's content."""
+    zip, byte for byte, and for a Lua cart each script's signed chunk beside
+    it (LUA_COMMIT; `signed` False: none). Returns build.json's content."""
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
@@ -832,6 +914,10 @@ def build_folder(cart_id, meta, manifest, out_root, commit):
     names = folder_files(cart_id)
     if any("/" in n for n in names):
         raise BuildError("carts/%s/ is a %s cart, whose folder is flat" % (cart_id, kind))
+    chunks = {}
+    if kind == "lua" and signed:
+        lua_sign = lua_signer(checkout)
+        chunks = lua_sign.signed_chunks(os.path.join(CARTS, cart_id), lua_key(lua_sign))
     folder = os.path.join(out_root, "out", cart_id, meta["folder"])
     if os.path.isdir(folder):
         shutil.rmtree(folder)
@@ -843,6 +929,11 @@ def build_folder(cart_id, meta, manifest, out_root, commit):
         with open(os.path.join(folder, fn), "wb") as f:
             f.write(data)
         files[fn] = {"size": len(data), "sha256": sha256(data)}
+    for fn, data in sorted(chunks.items()):
+        with open(os.path.join(folder, fn), "wb") as f:
+            f.write(data)
+        files[fn] = {"size": len(data), "sha256": sha256(data)}
+    names = sorted(files)
     dist = os.path.join(out_root, "dist", cart_id)
     if os.path.isdir(dist):
         shutil.rmtree(dist)
@@ -860,22 +951,56 @@ def build_folder(cart_id, meta, manifest, out_root, commit):
         "asset": {"name": asset, "size": len(blob), "sha256": sha256(blob)},
         "files": files,
         "memory": None,
-        "keys": {},
+        "keys": {"lua": LUA_COMMIT} if chunks else {},
         "modules": {},
         "pins": {},
     }
     with open(os.path.join(dist, "build.json"), "w", newline="\n") as f:
         json.dump(info, f, indent=2, sort_keys=True)
         f.write("\n")
-    print("%s: %s, %d bytes, sha256 %s (a %s cart: its folder, no source bundle)"
-          % (cart_id, asset, len(blob), sha256(blob), kind))
+    print("%s: %s, %d bytes, sha256 %s (a %s cart: its folder%s, no source bundle)"
+          % (cart_id, asset, len(blob), sha256(blob), kind,
+             ", its scripts' chunks signed" if chunks else ""))
     for fn in names:
         print("  %-22s %9d  %s" % (fn, files[fn]["size"], files[fn]["sha256"]))
     return info
 
 
-def verify_folder(cart_id, assets, commit):
-    """Hold a released theme's or Lua cart's zip to this build's, byte for byte."""
+def verify_chunks(cart_id, released, checkout):
+    """A released Lua cart's chunks held to this source with no key: each
+    `x.luac` this VM's dump of carts/<id>/x.lua plus a signature that verifies
+    under the key the consoles trust, and one for every script. Returns the
+    released files less the chunks."""
+    names = [fn for fn in released if fn.endswith(".luac")]
+    if not names:
+        return released
+    lua_sign = lua_signer(checkout)
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.exceptions import InvalidSignature
+    pub = Ed25519PublicKey.from_public_bytes(bytes.fromhex(
+        os.environ.get(LUA_PUB_ENV) or lua_sign.PUBLIC_KEY))
+    scripts = lua_sign.scripts(os.path.join(CARTS, cart_id))
+    if sorted(names) != sorted(s + lua_sign.CHUNK for s in scripts):
+        raise BuildError("the release's chunks are %s; this source's scripts make %s"
+                         % (sorted(names), sorted(s + lua_sign.CHUNK for s in scripts)))
+    for fn in sorted(names):
+        data = released[fn]
+        chunk, sig = data[:-lua_sign.SIG_BYTES], data[-lua_sign.SIG_BYTES:]
+        if chunk != lua_sign.dump(os.path.join(CARTS, cart_id, fn[:-len(lua_sign.CHUNK)])):
+            raise BuildError("%s: the released chunk is not this VM's dump of its script" % fn)
+        try:
+            pub.verify(sig, chunk)
+        except InvalidSignature:
+            raise BuildError("%s: the chunk is this build's, but its signature is not the "
+                             "key the consoles trust" % fn)
+        print("  %-22s this build's chunk, plus a trusted signature" % fn)
+    return {fn: d for fn, d in released.items() if not fn.endswith(".luac")}
+
+
+def verify_folder(cart_id, assets, commit, checkout=None):
+    """Hold a released theme's or Lua cart's zip to this build's, byte for
+    byte, a Lua cart's chunks to this source and the trusted key
+    (verify_chunks)."""
     out = os.path.join(BUILD, "verify-release")
     info = build(cart_id, out, None, commit, signed=False)
     with open(os.path.join(out, "dist", cart_id, info["asset"]["name"]), "rb") as f:
@@ -887,6 +1012,19 @@ def verify_folder(cart_id, assets, commit):
                              % (name, cart_id, info["asset"]["name"]))
         with open(asset, "rb") as f:
             blob = f.read()
+        with zipfile.ZipFile(io.BytesIO(blob)) as z:
+            if any(n.endswith(".luac") for n in z.namelist()):
+                top = z.namelist()[0].split("/", 1)[0]
+                released = verify_chunks(cart_id, {n.split("/", 1)[-1]: z.read(n)
+                                                   for n in z.namelist()}, checkout)
+                with zipfile.ZipFile(io.BytesIO(ours)) as mine:
+                    if sorted(mine.namelist()) != sorted(top + "/" + fn for fn in released) \
+                            or any(mine.read(top + "/" + fn) != released[fn]
+                                   for fn in released):
+                        raise BuildError("%s: its files but the chunks are not this build's"
+                                         % name)
+                print("  %-22s this source's files, its chunks this build's" % name)
+                continue
         if blob != ours:
             with zipfile.ZipFile(io.BytesIO(blob)) as z:
                 released = {n.split("/", 1)[-1]: z.read(n) for n in z.namelist()}
@@ -928,7 +1066,7 @@ def verify_release(cart_id, assets, checkout, commit):
     held to this build's byte for byte (verify_folder)."""
     manifest = load_json(os.path.join(CARTS, cart_id, "manifest.json"))
     if manifest.get("runtime") in FOLDER_RUNTIMES:
-        return verify_folder(cart_id, assets, commit)
+        return verify_folder(cart_id, assets, commit, checkout)
     info = build(cart_id, os.path.join(BUILD, "verify-release"), checkout, commit,
                  signed=False)
     wasm_module, wasm_cart, _root, _files = moybyte_tools(checkout, load_recipe(cart_id))
@@ -994,8 +1132,9 @@ def main(argv=None):
     ap.add_argument("--allow-dirty", action="store_true",
                     help="build from a tree with changes (the cart says so)")
     ap.add_argument("--unsigned", action="store_true",
-                    help="leave the modules unsigned: no key needed, and a console runs "
-                    "the cart with Settings -> Unknown sources on")
+                    help="leave the modules unsigned and a Lua cart without its signed "
+                    "chunks: no key needed; a console runs the modules with Settings -> "
+                    "Unknown sources on, and the Lua scripts from RAM")
     ap.add_argument("--verify-release", metavar="ASSET", nargs="+",
                     help="build unsigned and check released assets against this source: "
                     "the cart's zip (its modules signed with a key the firmware trusts) "

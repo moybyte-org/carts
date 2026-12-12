@@ -275,6 +275,12 @@ PATCHES = (
     ("d_main.c",
      "void D_Display (void)\n{",
      "void DG_WipeBegin(void);\nint DG_WipeStep(void);\n\nvoid D_Display (void)\n{"),
+    # G_DeferedPlayDemo keeps the name it is given, and the demo starts
+    # after D_DoomMain has returned to doomgeneric_Create: the name lives
+    # as long as the game, never in D_DoomMain's frame.
+    ("d_main.c",
+     "    char demolumpname[9];\n",
+     "    static char demolumpname[9];\n"),
     # Doom draws straight into the cart's frame: I_VideoBuffer IS
     # DG_ScreenBuffer, so I_FinishUpdate has nothing to copy.
     ("i_video.c",
@@ -327,7 +333,8 @@ CHANGES = {
     "d_main.c": ("2026-09-26", "D_Display begins the screen melt and steps it once a frame "
                  "(DG_WipeBegin, DG_WipeStep) instead of looping on the clock; 2026-09-29: "
                  "G_CheckDemoStatus runs at exit through a wrapper of the exit functions' type; "
-                 "2026-10-03: the saved games' folder is saves/"),
+                 "2026-10-03: the saved games' folder is saves/; 2026-12-12: the -playdemo "
+                 "lump's name is static, since the demo starts after D_DoomMain returns"),
     "g_game.c": ("2026-10-03", "G_DoSaveGame writes the slot's file directly, whose close "
                  "is the cart's atomic write, and a save that could not be kept or outgrew "
                  "vanilla's limit calls DG_SaveFailed instead of reporting \"game saved.\" "

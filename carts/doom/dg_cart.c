@@ -187,7 +187,9 @@ static void W_Cart_CloseFile(wad_file_t *wad)
 
 /* The sound is pumped before every read, and a long read comes in pieces
  * with the sound pumped between them, so a level load or a burst of new
- * graphics does not leave the console's sample queue to run dry. */
+ * graphics does not leave the console's sample queue to run dry. `read` may
+ * answer fewer bytes than asked before the end (a native module's reads
+ * come in the console's own pieces), so only 0 or an error ends one. */
 #define READ_PIECE (32 * 1024)
 
 static size_t W_Cart_Read(wad_file_t *wad, unsigned int offset, void *buffer, size_t len)
@@ -202,8 +204,6 @@ static size_t W_Cart_Read(wad_file_t *wad, unsigned int offset, void *buffer, si
         if (got <= 0)
             break;
         done += (size_t)got;
-        if ((size_t)got < n)
-            break;
         if (done < len)
             DG_SoundPump();
     }
@@ -641,20 +641,23 @@ static int32_t f_open(const char *name, int32_t plen, int writing, int trunc)
     return FD0 + i;
 }
 
-/* Up to `len` bytes of file `fd` at its offset into `dst`: the count, or an
- * F_ code. */
+/* Up to `len` bytes of file `fd` at its offset into `dst`, short only at
+ * the file's end: the count, or an F_ code. */
 static int32_t f_read(int32_t fd, void *dst, uint32_t len)
 {
     int i = file_of(fd);
     if (i < 0 || cf[i].writing)
         return F_BADF;
-    if (!len)
-        return 0;
-    int32_t got = moy_read(cf[i].name, cf[i].len, (int32_t)cf[i].pos, dst, (int32_t)len);
-    if (got <= 0)
-        return 0;
-    cf[i].pos += (uint32_t)got;
-    return got;
+    uint32_t done = 0;
+    while (done < len) {
+        int32_t got = moy_read(cf[i].name, cf[i].len, (int32_t)(cf[i].pos + done),
+                               (uint8_t *)dst + done, (int32_t)(len - done));
+        if (got <= 0)
+            break;
+        done += (uint32_t)got;
+    }
+    cf[i].pos += done;
+    return (int32_t)done;
 }
 
 /* `len` bytes into file `fd` at its offset: 0, or an F_ code. */
@@ -895,6 +898,7 @@ ssize_t __real_read(int fd, void *buf, size_t n);
 ssize_t __real_write(int fd, const void *buf, size_t n);
 off_t __real_lseek(int fd, off_t off, int whence);
 int __real_close(int fd);
+_Noreturn void __real_exit(int code);
 
 static int posix_errno(int64_t f)
 {
@@ -970,15 +974,19 @@ WRAP int __wrap_unlink(const char *path) { (void)path; return fail(F_NOTSUP); }
 WRAP int __wrap_rename(const char *from, const char *to) { (void)from; (void)to; return fail(F_NOTSUP); }
 WRAP int __wrap_mkdir(const char *path, mode_t mode) { (void)path; (void)mode; return fail(F_NOTSUP); }
 
-/* An error's text into pmem, which quit() hands the console with the cart's
- * end: the native module ends as a quit, where the wasm one traps. */
+/* A clean exit ends the cart as quit() does. An error's text goes to pmem
+ * and to the console's stderr, and the module exits with the error's code,
+ * which the console shows as the wasm module's trap is shown. */
 WRAP _Noreturn void __wrap_exit(int code)
 {
-    if (code != 0)
-        report_error();
-    moy_quit();
-    for (;;)
-        ;
+    if (code == 0)
+        moy_quit();
+    report_error();
+    const char *t = err_n ? err_line : err_last;
+    unsigned n = err_n ? err_n : err_last_n;
+    __real_write(2, t, n);
+    __real_write(2, "\n", 1);
+    __real_exit(code);
 }
 #endif
 

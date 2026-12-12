@@ -52,8 +52,8 @@ generated pin files and moy_ota.h (FSL-1.1-MIT, the trailer's magic), and
 checked against MOYBYTE_TREE_SHA256 (a recipe's own MOYBYTE_FILES against
 its MOYBYTE_SHA256) before anything imports it; a cart with native modules
 adds the native build path (MOYBYTE_NATIVE_FILES and _DIRS: elf_cart.py and
-the SDK a module links, FSL-1.1-MIT but for libmoy's raster) against
-MOYBYTE_NATIVE_TREE_SHA256. The cart's whole set goes into its source
+the SDK a module links, MIT like the wasm tools, with libmoy's raster and
+two FSL files read for a constant each) against MOYBYTE_NATIVE_TREE_SHA256. The cart's whole set goes into its source
 bundle, whose README says whose each file is. MOYBYTE_CHECK,
 device/moy_ota.py (FSL-1.1-MIT), is pinned by its own sha256, kept apart,
 and only gives the public keys the signatures are checked against after the
@@ -162,12 +162,14 @@ MOYBYTE_TREE_SHA256 = "8c83e38651d10a2f6f9a31188ced1f090d78364d8a7d60a5c813e7092
 MOYBYTE_MIT = ("tools/ota_sign.py", "tools/wasm_cart.py", "tools/wasm_module.py", "tools/wat.py",
                "native/moy_wasm/moy_wasm_key.h")
 MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json")
-# Moybyte's files on the build path under its own licence, FSL-1.1-MIT, not
-# MIT: what a native module links (the native build path but libmoy's raster,
-# which is moy-spec's, MIT) and moy_ota.h, which the signature trailer's magic
-# is read from.
-MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h",)
+# Whose the moybyte files a bundle carries beyond MOYBYTE_MIT are: the SDK a
+# native module links and the tools that build it are MIT (moybyte's
+# LICENSE.md, owner 2026-12-12), libmoy's raster is moy-spec's (MIT), and
+# what the tools read a constant from -- the trailer's magic, the signature
+# scheme, the OS table's length -- is FSL-1.1-MIT, compiled into nothing.
+MOYBYTE_NATIVE_MIT = ("sdk/", "tools/elf_cart.py", "tools/elf_xip.py")
 MOYBYTE_LIBMOY = "native/moy_gfx/libmoy/"
+MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h",)
 
 # The signature check after the build, and nothing else: the public keys a
 # board trusts, and the arithmetic that checks a signature against them. It is
@@ -684,16 +686,23 @@ def _licence_groups(meta, made, recipe, moybyte_paths=()):
                    ["Generated records of the runtime fork commit moybyte vendored;",
                     "a module is keyed by its compiled-code format, not by it."]))
     native = set(moybyte_paths) - set(MOYBYTE_FILES)
+    mit = sorted(p for p in native if p.startswith(MOYBYTE_NATIVE_MIT))
+    if mit:
+        i = [g[0] for g in groups].index("MIT (Moybyte)")
+        groups[i] = (groups[i][0], groups[i][1] + ["moybyte/" + p for p in mit],
+                     groups[i][2] + ["The SDK a native module links (moybyte/sdk/) and the tools",
+                                     "that build it are MIT too (moybyte's LICENSE.md)."])
     libmoy = sorted(p for p in native if p.startswith(MOYBYTE_LIBMOY))
     if libmoy:
         groups.append(("MIT (moy-spec's libmoy, vendored into Moybyte)",
                        ["moybyte/" + p for p in libmoy],
                        ["The text is moybyte/%sLICENSE." % MOYBYTE_LIBMOY]))
-    fsl = sorted(set(MOYBYTE_FSL_FILES) | {p for p in native if not p.startswith(MOYBYTE_LIBMOY)})
+    fsl = sorted(set(MOYBYTE_FSL_FILES) | {p for p in native if not p.startswith(
+        MOYBYTE_NATIVE_MIT + (MOYBYTE_LIBMOY,))})
     groups.append(("FSL-1.1-MIT (Moybyte)", ["moybyte/" + p for p in fsl],
-                   ["The text is moybyte/LICENSES/FSL-1.1-MIT.md. A native module links",
-                    "the SDK's runtime and C library (moybyte/sdk/)."
-                    if native else "moy_ota.h is read for the signature trailer's magic."]))
+                   ["The text is moybyte/LICENSES/FSL-1.1-MIT.md. Each is read by the",
+                    "tools for a constant (the trailer's magic, the signature scheme,",
+                    "the OS table's length); none is compiled into a module."]))
     return groups
 
 

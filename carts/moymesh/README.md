@@ -26,10 +26,13 @@ the 160 KB its manifest's `service_kib` asks for): it is a Meshtastic node of it
 number, an X25519 key pair (the console keeps it, `moybyte.key_make`: its
 secret never reaches the app or its prefs) and a name it announces (its NodeInfo: the
 console's name unless the app's prefs set one), a table of the nodes it heard
-(`nodes`), and direct messages to and from them under their keys, each of its
+(`nodes`, the 40 heard most recently, as a Meshtastic node keeps its own), and direct messages to and from them under their keys, each of its
 own tracked to delivered or failed. It keeps 30 messages over every
 channel's and every node's thread in the app's prefs (`log`), the fullest
-thread giving up its oldest first, and tells the window `heard` and `nodes`. Both run `mesh.lua` first (the manifest's
+thread giving up its oldest first. It is the log's one writer: it holds the
+log in memory from its start, writes it once a callback that changed it is
+done, writes the nodes in a callback of their own, and tells the window
+`heard` and `nodes`. Both run `mesh.lua` first (the manifest's
 `sources`), which holds the app's id, the regions and presets, the radio's
 setup (region, preset, frequency slot, hop limit, up to eight channels) and
 Meshtastic's channel links (`meshtastic.org/e/#...`), read into a preview the

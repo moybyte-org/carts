@@ -476,6 +476,16 @@ def check_manifest(cart_id, manifest, rep):
             rep.error("%s: memory is required, in 64 KiB pages (1..%d)" % (where, MAX_PAGES))
         if "sources" in manifest:
             rep.error("%s: a wasm cart has no sources" % where)
+    native = manifest.get("moybyte", {}).get("native") if isinstance(
+        manifest.get("moybyte"), dict) else None
+    if native is not None:
+        if runtime != "wasm":
+            rep.error("%s: moybyte.native names a compiled cart's native modules; a %s cart "
+                      "has none" % (where, runtime))
+        elif not isinstance(native, list) or not native or not set(native) <= set(CHIPS) \
+                or len(set(native)) != len(native):
+            rep.error("%s: moybyte.native must list chips of %s, each once"
+                      % (where, ", ".join(CHIPS)))
     kind = manifest.get("moybyte", {}).get("type") if isinstance(
         manifest.get("moybyte"), dict) else None
     api = manifest.get("moybyte", {}).get("api") if isinstance(
@@ -676,6 +686,31 @@ def same_file(ref, cart_id, rel, where, rep):
         rep.error("%s: carts/%s/%s changed; run scripts/make_index.py" % (where, cart_id, rel))
 
 
+def native_modules(manifest, meta, build, where, rep):
+    """The native modules a compiled cart's zip holds: one a chip its
+    manifest names in "moybyte": {"native": [...]}, each among cart.json's
+    chips, by the name its build recorded (moybyte's tools/elf_cart.py's
+    module_name, main.<chip>.elf). A recorded module the manifest does not
+    name is an error too."""
+    ven = manifest.get("moybyte") if isinstance(manifest.get("moybyte"), dict) else {}
+    named = ven.get("native") or ()
+    built = build.get("native") or {}
+    out = []
+    for chip in named:
+        name = built.get(chip, {}).get("name")
+        if chip not in meta.get("chips", []):
+            rep.error("%s: the manifest names a native module for %s, which the cart's "
+                      "chips do not" % (where, chip))
+        elif name != "main.%s.elf" % chip:
+            rep.error("%s: no native module recorded for %s (main.%s.elf)" % (where, chip, chip))
+        else:
+            out.append(name)
+    for chip in sorted(set(built) - set(named)):
+        rep.error("%s: the build recorded a native module for %s, which the manifest does "
+                  "not name" % (where, chip))
+    return out
+
+
 def check_carts(index, rep):
     entries = {c.get("id"): c for c in index.get("carts", []) if isinstance(c, dict)}
     dirs = sorted(d for d in os.listdir(CARTS) if os.path.isdir(os.path.join(CARTS, d)))
@@ -791,6 +826,7 @@ def check_carts(index, rep):
                                  % (aw, chip))
                         continue
                     want.append(name)
+                want += native_modules(manifest, meta, entry.get("build", {}), aw, rep)
             for fn in want:
                 if fn not in files:
                     rep.error("%s: %s is missing" % (aw, fn))

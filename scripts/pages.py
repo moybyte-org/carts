@@ -207,7 +207,7 @@ li p{margin:0}
 <ul>
 %s
 </ul>
-<footer>The shelf as a console reads it: <a href="index.json">index.json</a>, signed with the review key.</footer>
+<footer>The list a console reads is <a href="index.json">index.json</a>. Moybyte signs it once every cart on it has been checked, and a console takes a cart from this shelf only when that signature is Moybyte's.</footer>
 </main></body></html>
 """
 

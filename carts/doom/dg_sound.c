@@ -42,10 +42,14 @@
 #include "m_misc.h"
 #include "w_wad.h"
 
+#ifdef __wasm__
 #define MOY(name) __attribute__((import_module("moy"), import_name(name)))
 
 MOY("snd") int32_t moy_snd(const int16_t *pcm, int32_t n);
 MOY("time") int32_t moy_time(void);
+#else
+#include "moybyte/cart.h"
+#endif
 
 #define RATE 22050
 #define DEPTH 2048

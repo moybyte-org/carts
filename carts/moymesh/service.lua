@@ -167,9 +167,7 @@ LONG_MAX = 24                           -- mesh.proto: the long name newer devic
 LONG_READ, SHORT_MAX = 39, 4            -- mesh.options: User names' max_size less 1
 KEY = "node"                            -- this node's key pair, by the console's name
 NODES_MAX = 40                          -- nodes the table keeps, the most recently heard
-                                        -- (as Meshtastic's NodeDB does): it is written
-                                        -- whole, and 40 keep that write in a callback's
-                                        -- 20 ms on a T-Deck
+                                        -- (as Meshtastic's NodeDB does)
 HW_MODEL = 255                          -- mesh.proto HardwareModel PRIVATE_HW
 ROLE = 1                                -- config.proto Role CLIENT_MUTE
 SYNC, PREAMBLE = 0x2B, 16

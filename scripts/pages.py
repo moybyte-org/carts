@@ -6,13 +6,13 @@ files it names beside it, and a checked copy of every release asset and
 external file it names a mirror for, in one folder any static host serves.
 
     python3 scripts/pages.py [--out _site] [--dist DIR]
-    python3 scripts/sign_index.py _site/index.json    # then sign it
+    python3 ../moybyte/tools/ota_sign.py sign-index _site/index.json --key KEY    # then sign it
 
 Moybyte's site serves the folder at https://os.moybyte.com/carts/ (moybyte's
 tools/site_local.sh --carts), the index there being Get Carts' default.
 Every path the index names relative to itself is a file of this repository
 -- the licence texts, the covers -- copied as it is, and the index itself is
-copied byte for byte, for sign_index.py to sign. Beside it, index.html is the
+copied byte for byte, for Moybyte's release key to sign. Beside it, index.html is the
 shelf for a person: each cart's cover, name, version, licence and
 description (the index's, or else the first paragraph of the cart's
 README.md), and how to install it. Each cart's entry is anchored at its id,
@@ -207,7 +207,7 @@ li p{margin:0}
 <ul>
 %s
 </ul>
-<footer>The list a console reads is <a href="index.json">index.json</a>. Moybyte signs it once every cart on it has been checked, and a console takes a cart from this shelf only when that signature is Moybyte's.</footer>
+<footer>The list a console reads is <a href="index.json">index.json</a>. Moybyte signs it once every cart on it has been checked, and a console refuses the list if that signature does not match.</footer>
 </main></body></html>
 """
 

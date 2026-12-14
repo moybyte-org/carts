@@ -122,8 +122,7 @@ BUILD = os.path.join(ROOT, "build")
 CACHE = os.path.join(BUILD, "cache")
 TOOLCHAIN = os.path.join(BUILD, "toolchain")
 
-REPO = "moybyte-org/carts"
-REPO_URL = "https://github.com/" + REPO
+REPO_URL = "https://gitlab.com/moybyte-group/carts"
 # Where a release's assets are served (scripts/validate.py's STORE).
 STORE = "https://os.moybyte.com/releases/carts"
 # The carts whose folder is their zip (scripts/validate.py's FOLDER_RUNTIMES:
@@ -474,7 +473,7 @@ def source_text(meta, commit, pins, bundle):
         "",
         "This cart was built by scripts/build.py from:",
         "",
-        "  carts         %s/tree/%s/carts/%s" % (REPO_URL, commit, meta["id"]),
+        "  carts         %s/-/tree/%s/carts/%s" % (REPO_URL, commit, meta["id"]),
         "                commit %s" % commit,
     ]
     for key in sorted(pins):
@@ -861,7 +860,7 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
     info = {
         "id": cart_id,
         "commit": commit,
-        "source": "%s/tree/%s/carts/%s" % (REPO_URL, commit, cart_id),
+        "source": "%s/-/tree/%s/carts/%s" % (REPO_URL, commit, cart_id),
         "asset": {"name": asset, "size": len(blob), "sha256": sha256(blob)},
         "source_asset": {k: bundle[k] for k in ("name", "size", "sha256", "tar_sha256")},
         "files": files,
@@ -947,7 +946,7 @@ def build_folder(cart_id, meta, manifest, out_root, commit, checkout=None, signe
     info = {
         "id": cart_id,
         "commit": commit,
-        "source": "%s/tree/%s/carts/%s" % (REPO_URL, commit, cart_id),
+        "source": "%s/-/tree/%s/carts/%s" % (REPO_URL, commit, cart_id),
         "asset": {"name": asset, "size": len(blob), "sha256": sha256(blob)},
         "files": files,
         "memory": None,

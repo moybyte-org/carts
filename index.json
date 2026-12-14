@@ -6,7 +6,7 @@
     {
       "id": "doom",
       "name": "Doom",
-      "version": 6,
+      "version": 7,
       "folder": "doom.moy",
       "runtime": "wasm",
       "memory": 30,
@@ -29,22 +29,22 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#doom",
-      "release": "https://os.moybyte.com/releases/carts/doom-v6/doom.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/doom-v7/doom.moy.zip",
       "assets": [
         {
           "name": "doom.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/doom-v6/doom.moy.zip",
-          "mirror": "releases/doom-v6/doom.moy.zip",
-          "size": 1952650,
-          "sha256": "a5e32e168c79ee0b931e3a39ae10e188bf10c31372835378c5f384f47ef92b7a",
+          "url": "https://os.moybyte.com/releases/carts/doom-v7/doom.moy.zip",
+          "mirror": "releases/doom-v7/doom.moy.zip",
+          "size": 1952639,
+          "sha256": "976b46e09920cb72024b766880db6de224a4def8f4013a7a9d7b4feab8213ff0",
           "files": {
             "LICENSES.txt": {
               "sha256": "2201b5ef20bd207863737fadbf3fa6ceedee0b4e5cbd8374a028a52b79308bf8",
               "size": 25731
             },
             "SOURCE.txt": {
-              "sha256": "2d1d74aa36ab8898db449c23d6116982844ccdfc52d3b1f834a10e3810c170ec",
-              "size": 2836
+              "sha256": "528639e26f9b352e393c1974d0c447ecbf5f5331462e99637f0c32eebca41d5c",
+              "size": 2825
             },
             "config.json": {
               "sha256": "272b9d5e8bcbcf2f2be82e37f4611afa0ef226ed3445f5a14a5cd017c3e512a5",
@@ -74,10 +74,10 @@
         }
       ],
       "source_asset": {
-        "name": "doom-v6-source.tar.gz",
-        "url": "https://os.moybyte.com/releases/carts/doom-v6/doom-v6-source.tar.gz",
-        "size": 524661,
-        "sha256": "f0d5f071d7305b5d16e40f4f9496845aedd0020606359f92c749de613ea062b1"
+        "name": "doom-v7-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/doom-v7/doom-v7-source.tar.gz",
+        "size": 526770,
+        "sha256": "6d5a00c751834f2f65d545703875defeea8da3f70e9643ca9eaef993aaf72cc5"
       },
       "external": [
         {
@@ -104,7 +104,7 @@
         }
       ],
       "build": {
-        "commit": "ad5da2564c959621e8c3cf8d2b939e8964637723",
+        "commit": "7e548c70377ac07a3ee604191392badeb623c4f8",
         "keys": {
           "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 0\n",
           "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 0\n"

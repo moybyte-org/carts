@@ -1,8 +1,8 @@
 {
   "id": "partypack",
   "name": "Moy Party Pack",
-  "version": 3,
-  "release": "partypack-v3",
+  "version": 4,
+  "release": "partypack-v4",
   "folder": "partypack.moy",
   "licence": {
     "spdx": "MIT",

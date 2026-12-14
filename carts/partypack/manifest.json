@@ -1,11 +1,11 @@
 {
   "format": "moy-1",
-  "version": 3,
+  "version": 4,
   "title": "Moy Party Pack",
   "id": "partypack",
   "runtime": "lua",
   "main": "main.lua",
-  "fps": 30,
+  "fps": 60,
   "canvas": "320x240",
   "input": [
     "buttons",

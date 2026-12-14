@@ -389,7 +389,7 @@
         "party",
         "multiplayer"
       ],
-      "version": 3,
+      "version": 4,
       "folder": "partypack.moy",
       "runtime": "lua",
       "memory": null,
@@ -409,14 +409,14 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#partypack",
-      "release": "https://os.moybyte.com/releases/carts/partypack-v3/partypack.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/partypack-v4/partypack.moy.zip",
       "assets": [
         {
           "name": "partypack.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/partypack-v3/partypack.moy.zip",
-          "mirror": "releases/partypack-v3/partypack.moy.zip",
-          "size": 78776,
-          "sha256": "2da58dfe1219abf078a094bcbc011a72976dc8847d455cb9aae638a1280c262b",
+          "url": "https://os.moybyte.com/releases/carts/partypack-v4/partypack.moy.zip",
+          "mirror": "releases/partypack-v4/partypack.moy.zip",
+          "size": 122013,
+          "sha256": "9a4946592484c3ba805f4c9bcf424c8703c4b74bfa955ad3a0ac9f8e2bc2ffdb",
           "files": {
             "LICENSE.txt": {
               "sha256": "b405680e72b1cea95fea5072fd140185d793e860867f3d9f66d4af244dcd0d5a",
@@ -431,11 +431,15 @@
               "size": 6017
             },
             "main.lua": {
-              "sha256": "5c9e0489fafbac0c3d31068b5418f0a606e934f9cd885feb5f552ad0da265358",
-              "size": 51550
+              "sha256": "4fe266b22e556e84dddf34624d1f0633f3cab08069c19f15e52b52a166a21477",
+              "size": 51666
+            },
+            "main.luac": {
+              "sha256": "1fe8adf819bd31946368b278f6d341993b9c01e6759bcd1bc0a0dfaad3578d24",
+              "size": 42999
             },
             "manifest.json": {
-              "sha256": "8375245292c45e18531d0202660a65a63a242b2448bd1302112c97dc0a5e829c",
+              "sha256": "ee21535f603aeb0fdd9bea0a624de55a8bcfdca36589166736239a12f7505aad",
               "size": 689
             },
             "sounds.json": {
@@ -451,8 +455,10 @@
       ],
       "external": [],
       "build": {
-        "commit": "57c95a33774b198ac66f8d6f2d0341eff58d9696",
-        "keys": {},
+        "commit": "c1ddef6aa3f141a61c527fa452f5ed370ced8d78",
+        "keys": {
+          "lua": "1a17d3cc23d32ad3449f4b7bb75f8446eb65db8c"
+        },
         "modules": {},
         "pins": {}
       }

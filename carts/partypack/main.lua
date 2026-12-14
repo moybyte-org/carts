@@ -371,7 +371,7 @@ local function on_player_press(p)
     for i = 1, #hurdle_runners do
       local r = hurdle_runners[i]
       if r.p == p and r.y <= 0.5 and r.stun <= 0.0 and not r.done then
-        r.vy = 96.0
+        r.vy = 100.8  -- 96 + 290/60: the arc a launch of 96 drew in steps of 1/30 s
         spawn_dust(r.x, 78 + (i - 1) * lane_h + lane_h - 6, 5)
         safe_sfx(5); break
       end
@@ -635,7 +635,7 @@ local function update_hurdle(dt, tx, ty, tapped)
       local r = hurdle_runners[i]
       if not r.done then
         if r.y > 0 or r.vy > 0 then
-          r.y = r.y + r.vy * dt; r.vy = r.vy - 290.0 * dt
+          r.y = r.y + (r.vy - 145.0 * dt) * dt; r.vy = r.vy - 290.0 * dt  -- the exact arc, at any tick rate
           if r.y <= 0 then r.y = 0; r.vy = 0 end
         end
         local spd = 34.0 + math.min(r.combo * 3.0, 14.0)

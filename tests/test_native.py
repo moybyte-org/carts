@@ -98,13 +98,13 @@ class Native(unittest.TestCase):
                   build._licence_groups(meta, {"sources": {}}, recipe, paths)}
         mit = groups["MIT (Moybyte)"]
         for p in ("tools/elf_cart.py", "tools/elf_xip.py", "sdk/src/moycart.c",
-                  "sdk/libc/lc_stdio.c", "tools/wasm_module.py", "tools/key_source.py"):
+                  "sdk/libc/lc_stdio.c", "tools/wasm_module.py", "tools/key_source.py",
+                  "runtime/carts/rsa_check.py"):
             self.assertIn("moybyte/" + p, mit)
         fsl = groups["FSL-1.1-MIT (Moybyte)"]
         self.assertEqual(sorted(fsl), ["moybyte/native/moy_elf/moy_elf.h",
                                        "moybyte/native/moy_net/moy_ota.h",
-                                       "moybyte/native/os_calls.json",
-                                       "moybyte/runtime/carts/rsa_check.py"])
+                                       "moybyte/native/os_calls.json"])
         libmoy = groups["MIT (moy-spec's libmoy, vendored into Moybyte)"]
         self.assertIn("moybyte/native/moy_gfx/libmoy/moy_canvas.c", libmoy)
         everything = {p for ps in groups.values() for p in ps}

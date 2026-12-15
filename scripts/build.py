@@ -142,11 +142,12 @@ FOLDER_RUNTIMES = ("theme", "lua")
 # Moybyte's module build path -- compile, key and sign -- at the commit this
 # build takes it from. The tree hash is every file's path and sha256, sorted,
 # one per line. Every file here goes into each source bundle under moybyte/:
-# the tools are MIT (tools/wat.py is moy-spec's, vendored into moybyte), the
-# two pin files are generated data naming the runtime fork, and moy_ota.h
-# and rsa_check.py are FSL-1.1-MIT (MOYBYTE_FSL_FILES).
+# the tools are MIT, with the key_source.py and rsa_check.py ota_sign.py
+# imports (tools/wat.py is moy-spec's, vendored into moybyte), the two pin
+# files are generated data naming the runtime fork, and moy_ota.h is
+# FSL-1.1-MIT (MOYBYTE_FSL_FILES).
 MOYBYTE_REPO = "moybyte-org/moybyte"
-MOYBYTE_COMMIT = "08b86fc5158d8b448e761cb186cced1389faf45a"
+MOYBYTE_COMMIT = "608af2287dbac26259327d3d3901893f9d264975"
 MOYBYTE_FILES = (
     "LICENSES/FSL-1.1-MIT.md",              # the licence of the files MOYBYTE_FSL names
     "LICENSES/MIT.md",                      # the MIT text the tools' headers name
@@ -161,9 +162,10 @@ MOYBYTE_FILES = (
     "tools/wasm_module.py",                 # compile, key and sign a module per chip
     "tools/wat.py",                         # imported by wasm_cart.py
 )
-MOYBYTE_TREE_SHA256 = "a54c65b6bbcd1cdbc1d1b2e93f389111ac9d79e8e0bc6d12b95fd133c84d7376"
-MOYBYTE_MIT = ("tools/key_source.py", "tools/ota_sign.py", "tools/wasm_cart.py",
-               "tools/wasm_module.py", "tools/wat.py", "native/moy_wasm/moy_wasm_key.h")
+MOYBYTE_TREE_SHA256 = "9220d97b1cc0bf0428de3f3543fee1a69c932e46106b5a16ad67e3200de03fca"
+MOYBYTE_MIT = ("runtime/carts/rsa_check.py", "tools/key_source.py", "tools/ota_sign.py",
+               "tools/wasm_cart.py", "tools/wasm_module.py", "tools/wat.py",
+               "native/moy_wasm/moy_wasm_key.h")
 MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json")
 # Whose the moybyte files a bundle carries beyond MOYBYTE_MIT are: the SDK a
 # native module links and the tools that build it are MIT (moybyte's
@@ -172,7 +174,7 @@ MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json"
 # scheme, the OS table's length -- is FSL-1.1-MIT, compiled into nothing.
 MOYBYTE_NATIVE_MIT = ("sdk/", "tools/elf_cart.py", "tools/elf_xip.py")
 MOYBYTE_LIBMOY = "native/moy_gfx/libmoy/"
-MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h", "runtime/carts/rsa_check.py")
+MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h",)
 
 # The signature check after the build, and nothing else: the public keys a
 # board trusts, and the arithmetic that checks a signature against them. It is
@@ -206,7 +208,7 @@ NATIVE_TOOLCHAINS = {"xtensa-esp-elf": "esp-14.2.0_20260121",
                      "riscv32-esp-elf": "esp-14.2.0_20260121"}
 
 MOYBYTE_CHECK = ("device/moy_ota.py",
-                 "c81b553001cb8e8c9f7f2b621d3e79d9a4552cdddfa9de15e2d5480faf508f70")
+                 "e378d7ae63103fa1675b9ffce6abaa6461d1d154f2627cbd559c3cb8d978387f")
 
 # A Lua cart's signed chunks (moybyte's tools/lua_sign.py): each script `x.lua`
 # compiled by moybyte's Lua VM and dumped stripped and aligned (tools/lua_dump.c),
@@ -705,8 +707,7 @@ def _licence_groups(meta, made, recipe, moybyte_paths=()):
     groups.append(("FSL-1.1-MIT (Moybyte)", ["moybyte/" + p for p in fsl],
                    ["The text is moybyte/LICENSES/FSL-1.1-MIT.md. Each is read by the",
                     "tools for a constant (the trailer's magic, the signature scheme,",
-                    "the OS table's length) or, rsa_check.py, imported by ota_sign.py",
-                    "to check a signature; none is compiled into a module."]))
+                    "the OS table's length); none is compiled into a module."]))
     return groups
 
 

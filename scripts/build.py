@@ -146,7 +146,7 @@ FOLDER_RUNTIMES = ("theme", "lua")
 # two pin files are generated data naming the runtime fork, and moy_ota.h
 # and rsa_check.py are FSL-1.1-MIT (MOYBYTE_FSL_FILES).
 MOYBYTE_REPO = "moybyte-org/moybyte"
-MOYBYTE_COMMIT = "2128f4875558adcbf0346aa0bcab0546739e521f"
+MOYBYTE_COMMIT = "08b86fc5158d8b448e761cb186cced1389faf45a"
 MOYBYTE_FILES = (
     "LICENSES/FSL-1.1-MIT.md",              # the licence of the files MOYBYTE_FSL names
     "LICENSES/MIT.md",                      # the MIT text the tools' headers name
@@ -198,7 +198,7 @@ MOYBYTE_NATIVE_FILES = (
     "tools/elf_xip.py",                     # a P4 module made to run in place
 )
 MOYBYTE_NATIVE_DIRS = ("sdk/include", "sdk/libc", "sdk/src", "sdk/sysroot")
-MOYBYTE_NATIVE_TREE_SHA256 = "4950b42743bbbb6c730f45a1cd15611694fdbf255bca3388d8a103a191570ea5"
+MOYBYTE_NATIVE_TREE_SHA256 = "ad7e1aa62a0494e4c3ea84eb372d28060e640cc9e8e6514eb33535a3d25e6b69"
 # The toolchains a native module is compiled with: the ESP-IDF's, by release
 # (tools/elf_cart.py takes the newest under ~/.espressif). Another release
 # compiles other bytes, so a build refuses one that is not this.

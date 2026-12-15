@@ -15,7 +15,8 @@ cart.json (what the index says about it), manifest.json and config.json
 its licences. This script runs the recipe, compiles and signs one module per
 chip with Moybyte's tools/wasm_module.py at MOYBYTE_COMMIT -- and, for each
 chip the manifest names in "moybyte": {"native": [...]}, a native module from
-the C the recipe names ("native": {"sources", "cflags"}) with Moybyte's
+the C the recipe names ("native": {"sources", "cflags"}; or its own build,
+"native": {"module"}, a C++ cart's) with Moybyte's
 tools/elf_cart.py at the same commit and the ESP-IDF toolchain release
 NATIVE_TOOLCHAINS pins -- writes SOURCE.txt (every pin the build used), and
 packs the folder:
@@ -141,10 +142,11 @@ FOLDER_RUNTIMES = ("theme", "lua")
 # Moybyte's module build path -- compile, key and sign -- at the commit this
 # build takes it from. The tree hash is every file's path and sha256, sorted,
 # one per line. Every file here goes into each source bundle under moybyte/:
-# the tools are MIT (tools/wat.py is moy-spec's, vendored into moybyte), and
-# the two pin files are generated data naming the runtime fork.
+# the tools are MIT (tools/wat.py is moy-spec's, vendored into moybyte), the
+# two pin files are generated data naming the runtime fork, and moy_ota.h
+# and rsa_check.py are FSL-1.1-MIT (MOYBYTE_FSL_FILES).
 MOYBYTE_REPO = "moybyte-org/moybyte"
-MOYBYTE_COMMIT = "c5d02182908e1c563a5c523a81cc28016b23af72"
+MOYBYTE_COMMIT = "2128f4875558adcbf0346aa0bcab0546739e521f"
 MOYBYTE_FILES = (
     "LICENSES/FSL-1.1-MIT.md",              # the licence of the files MOYBYTE_FSL names
     "LICENSES/MIT.md",                      # the MIT text the tools' headers name
@@ -152,14 +154,16 @@ MOYBYTE_FILES = (
     "native/moy_wasm/moy_wasm_key.h",       # each chip's compiler flags and the signature layout
     "native/moy_wasm/wamr_pin.h",           # data: the runtime fork moybyte vendored
     "native/moy_wasm/wamr_vendor.json",     # data: the same fork commit, as the tools read it
+    "runtime/carts/rsa_check.py",           # a signature's check, imported by ota_sign.py
+    "tools/key_source.py",                  # where the signing key comes from, for ota_sign.py
     "tools/ota_sign.py",                    # the signature scheme, imported by wasm_module.py
     "tools/wasm_cart.py",                   # aot_name: where a board looks for its module
     "tools/wasm_module.py",                 # compile, key and sign a module per chip
     "tools/wat.py",                         # imported by wasm_cart.py
 )
-MOYBYTE_TREE_SHA256 = "8c83e38651d10a2f6f9a31188ced1f090d78364d8a7d60a5c813e7092e4e17c8"
-MOYBYTE_MIT = ("tools/ota_sign.py", "tools/wasm_cart.py", "tools/wasm_module.py", "tools/wat.py",
-               "native/moy_wasm/moy_wasm_key.h")
+MOYBYTE_TREE_SHA256 = "a54c65b6bbcd1cdbc1d1b2e93f389111ac9d79e8e0bc6d12b95fd133c84d7376"
+MOYBYTE_MIT = ("tools/key_source.py", "tools/ota_sign.py", "tools/wasm_cart.py",
+               "tools/wasm_module.py", "tools/wat.py", "native/moy_wasm/moy_wasm_key.h")
 MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json")
 # Whose the moybyte files a bundle carries beyond MOYBYTE_MIT are: the SDK a
 # native module links and the tools that build it are MIT (moybyte's
@@ -168,7 +172,7 @@ MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json"
 # scheme, the OS table's length -- is FSL-1.1-MIT, compiled into nothing.
 MOYBYTE_NATIVE_MIT = ("sdk/", "tools/elf_cart.py", "tools/elf_xip.py")
 MOYBYTE_LIBMOY = "native/moy_gfx/libmoy/"
-MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h",)
+MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h", "runtime/carts/rsa_check.py")
 
 # The signature check after the build, and nothing else: the public keys a
 # board trusts, and the arithmetic that checks a signature against them. It is
@@ -194,7 +198,7 @@ MOYBYTE_NATIVE_FILES = (
     "tools/elf_xip.py",                     # a P4 module made to run in place
 )
 MOYBYTE_NATIVE_DIRS = ("sdk/include", "sdk/libc", "sdk/src", "sdk/sysroot")
-MOYBYTE_NATIVE_TREE_SHA256 = "8fdf4936a558cdf464acaabead146e8c895fb26ceb8a2e9ccfac8690499f60bc"
+MOYBYTE_NATIVE_TREE_SHA256 = "4950b42743bbbb6c730f45a1cd15611694fdbf255bca3388d8a103a191570ea5"
 # The toolchains a native module is compiled with: the ESP-IDF's, by release
 # (tools/elf_cart.py takes the newest under ~/.espressif). Another release
 # compiles other bytes, so a build refuses one that is not this.
@@ -202,7 +206,7 @@ NATIVE_TOOLCHAINS = {"xtensa-esp-elf": "esp-14.2.0_20260121",
                      "riscv32-esp-elf": "esp-14.2.0_20260121"}
 
 MOYBYTE_CHECK = ("device/moy_ota.py",
-                 "d80e7e66f7ac04b4ca6f5f6a220c3016e74c091eefdcc0b0a2e2738a79bba7e8")
+                 "c81b553001cb8e8c9f7f2b621d3e79d9a4552cdddfa9de15e2d5480faf508f70")
 
 # A Lua cart's signed chunks (moybyte's tools/lua_sign.py): each script `x.lua`
 # compiled by moybyte's Lua VM and dumped stripped and aligned (tools/lua_dump.c),
@@ -701,7 +705,8 @@ def _licence_groups(meta, made, recipe, moybyte_paths=()):
     groups.append(("FSL-1.1-MIT (Moybyte)", ["moybyte/" + p for p in fsl],
                    ["The text is moybyte/LICENSES/FSL-1.1-MIT.md. Each is read by the",
                     "tools for a constant (the trailer's magic, the signature scheme,",
-                    "the OS table's length); none is compiled into a module."]))
+                    "the OS table's length) or, rsa_check.py, imported by ota_sign.py",
+                    "to check a signature; none is compiled into a module."]))
     return groups
 
 
@@ -804,20 +809,25 @@ def bundle_readme(meta, commit, made, main_sha256, modules, compiler_release, re
     if native:
         nb = made["native"]["rebuild"]
         lines += [
-            "The native modules, one a chip, from the same C, up to their signatures,",
-            "with the ESP-IDF's toolchains, which moybyte/tools/elf_cart.py finds under",
-            "~/.espressif/tools/:",
+            "The native modules, one a chip, from the same source, up to their",
+            "signatures, with the ESP-IDF's toolchains, which moybyte/tools/elf_cart.py",
+            "finds under ~/.espressif/tools/:",
             "",
-        ] + ["  %s %s" % (t, NATIVE_TOOLCHAINS[t]) for t in sorted(NATIVE_TOOLCHAINS)] + [
-            "",
-            "  cd %s" % nb["dir"],
-        ]
-        for chip in sorted(native):
-            lines += _wrap(["python3", "../moybyte/tools/elf_cart.py", "module"]
-                           + list(nb["sources"]) + ["--chip", chip, "--cart"]
-                           + ["--cflag=%s" % f for f in nb["cflags"]]
-                           + ["--unsigned", "-o", native[chip]["name"]])
-        lines += ["  cd ..", ""]
+        ] + ["  %s %s" % (t, NATIVE_TOOLCHAINS[t]) for t in sorted(NATIVE_TOOLCHAINS)] + [""]
+        if nb.get("lines"):
+            # the recipe's own build (a C++ cart's), each line once per chip
+            for chip in sorted(native):
+                lines += ["  " + ln.format(chip=chip) for ln in nb["lines"]]
+            lines += ["", "which leaves each in %s." % nb["modules"]]
+        else:
+            lines.append("  cd %s" % nb["dir"])
+            for chip in sorted(native):
+                lines += _wrap(["python3", "../moybyte/tools/elf_cart.py", "module"]
+                               + list(nb["sources"]) + ["--chip", chip, "--cart"]
+                               + ["--cflag=%s" % f for f in nb["cflags"]]
+                               + ["--unsigned", "-o", native[chip]["name"]])
+            lines.append("  cd ..")
+        lines.append("")
         for chip in sorted(native):
             m = native[chip]
             lines.append("  %-18s %d bytes, sha256" % (m["name"], m["unsigned_size"]))
@@ -967,7 +977,8 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
     native = {}
     toolchains = {}
     if chips_native:
-        if not isinstance(made.get("native"), dict) or not made["native"].get("sources"):
+        nat = made.get("native")
+        if not isinstance(nat, dict) or not (nat.get("sources") or callable(nat.get("module"))):
             raise BuildError("the manifest names native chips and the recipe returned no "
                              "native sources")
         for chip in chips_native:
@@ -977,10 +988,12 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
             toolchains[elf_cart.CHIPS[chip]["tools"]] = native_toolchain(elf_cart, chip)
             path = os.path.join(folder, elf_cart.module_name(chip))
             try:
-                elf_cart.build_module(made["native"]["sources"], chip, path,
-                                      cflags=made["native"].get("cflags", ()), signed=signed,
-                                      cart=True)
-            except elf_cart.ToolError as exc:
+                if callable(nat.get("module")):
+                    nat["module"](chip, path, signed)
+                else:
+                    elf_cart.build_module(nat["sources"], chip, path, cflags=nat.get("cflags", ()),
+                                          signed=signed, cart=True)
+            except Exception as exc:
                 raise BuildError("%s: %s" % (os.path.basename(path), exc))
             with open(path, "rb") as f:
                 data = f.read()

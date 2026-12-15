@@ -47,6 +47,8 @@ REPO_FILES = ("cart.json", "recipe.py", "README.md")
 MOYBYTE_FILES = (
     "native/moycore/libmoy/moy_wasm.c",     # the console's import table jet_cart.py checks against
     "tools/jet_cart.py",                    # the Jet carts' build: flags, units, the teapot's two Jets
+    "ports/jet/native.cpp",                 # a native module's Jet runtime (THE NATIVE MODULE)
+    "ports/jet/native.h",
     "ports/jet/examples/LICENSE",
     "ports/jet/examples/esp32-neon-film/main/City.hpp",
     "ports/jet/examples/esp32-neon-film/main/Film.hpp",
@@ -91,9 +93,10 @@ MOYBYTE_FILES = (
     "ports/jet/jet/src/TrigLUT.cpp",
     "ports/jet/jet/src/TrigLUT.hpp",
 )
-MOYBYTE_SHA256 = "8d4074a2e0073557e2296be9f57e68ddeacb223a58261b73099dee202c9a9f1c"
+MOYBYTE_SHA256 = "d593f2da14bd322870a1827dc8470944b6913683ce140dee2271744933301d21"
 MOYBYTE_LICENCES = (
-    ("MIT (Moybyte)", ("native/moycore/libmoy/moy_wasm.c", "tools/jet_cart.py"),
+    ("MIT (Moybyte)", ("native/moycore/libmoy/moy_wasm.c", "tools/jet_cart.py",
+                       "ports/jet/native.cpp", "ports/jet/native.h"),
      ("moybyte/native/moycore/libmoy/moy_wasm.c is moy-spec's too.",)),
     ("MIT (CubeCoders Limited)", ("ports/jet/jet/", "ports/jet/examples/"),
      ("Jet and JetExamples' code; each folder carries its LICENSE.",)),
@@ -129,8 +132,22 @@ def build(ctx, folder):
     with open(os.path.join(folder, main), "wb") as f:
         f.write(wasm)
     folder_name = os.path.basename(staged)
-    return {"wasm": wasm, "pins": {"jet": JET, "jetexamples": EXAMPLES},
+    made = {"wasm": wasm, "pins": {"jet": JET, "jetexamples": EXAMPLES},
             "rebuild": {"lines": ["cp -r carts/%s moybyte/ports/jet/%s" % (ctx.cart_id, folder_name),
                                   "WASI_SDK_PATH=$WASI_SDK python3 moybyte/tools/jet_cart.py out "
                                   "--cart %s" % ctx.cart_id],
                         "wasm": "out/%s/%s" % (folder_name, main)}}
+    cart = jet_cart.cart_spec(ctx.cart_id)
+    if cart.native_units is not None:
+        # The native module: the same C++ through moybyte's Jet build
+        # (jet_cart.build_native), whose link and signature are elf_cart's.
+        def module(chip, path, signed):
+            try:
+                return jet_cart.build_native(cart, chip, path, signed=signed)
+            except jet_cart.BuildError as exc:
+                raise ctx.error(str(exc))
+        made["native"] = {"module": module, "rebuild": {
+            "lines": ["WASI_SDK_PATH=$WASI_SDK python3 moybyte/tools/jet_cart.py out "
+                      "--cart %s --native {chip} --unsigned" % ctx.cart_id],
+            "modules": "out/%s/" % folder_name}}
+    return made

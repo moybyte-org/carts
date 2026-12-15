@@ -4,7 +4,8 @@
 "moybyte": {"native": [...]}, scripts/build.py builds one module a named chip
 (main.<chip>.elf, Moybyte's tools/elf_cart.py) and records it in build.json's
 "native", and scripts/validate.py holds the manifest and the cart's zip to
-that. Doom's recipe names the C and the flags for them.
+that. Doom's recipe names the C and the flags for them; a Jet cart's builds
+its module with moybyte's tools/jet_cart.py, and its source bundle says how.
 
     python3 -m unittest discover -s tests
 
@@ -97,12 +98,13 @@ class Native(unittest.TestCase):
                   build._licence_groups(meta, {"sources": {}}, recipe, paths)}
         mit = groups["MIT (Moybyte)"]
         for p in ("tools/elf_cart.py", "tools/elf_xip.py", "sdk/src/moycart.c",
-                  "sdk/libc/lc_stdio.c", "tools/wasm_module.py"):
+                  "sdk/libc/lc_stdio.c", "tools/wasm_module.py", "tools/key_source.py"):
             self.assertIn("moybyte/" + p, mit)
         fsl = groups["FSL-1.1-MIT (Moybyte)"]
         self.assertEqual(sorted(fsl), ["moybyte/native/moy_elf/moy_elf.h",
                                        "moybyte/native/moy_net/moy_ota.h",
-                                       "moybyte/native/os_calls.json"])
+                                       "moybyte/native/os_calls.json",
+                                       "moybyte/runtime/carts/rsa_check.py"])
         libmoy = groups["MIT (moy-spec's libmoy, vendored into Moybyte)"]
         self.assertIn("moybyte/native/moy_gfx/libmoy/moy_canvas.c", libmoy)
         everything = {p for ps in groups.values() for p in ps}
@@ -110,6 +112,27 @@ class Native(unittest.TestCase):
             if p.startswith("LICENSES/"):
                 continue
             self.assertIn("moybyte/" + p, everything, p)
+
+
+    def test_a_recipe_s_own_native_build_is_the_bundle_s_rebuild(self):
+        """A C++ cart's native module is its recipe's build ("native":
+        {"module"}, Jet's through moybyte's jet_cart.py): the bundle's README
+        gives that build's line once a chip, unsigned, and where it leaves
+        each module."""
+        recipe = build.load_recipe("teapot")
+        meta = {"id": "teapot", "name": "Jet Teapot", "release": "teapot-v9",
+                "folder": "teapot.moy", "licence": {"spdx": "MIT", "file": "LICENSES.txt"}}
+        made = {"rebuild": {"lines": ["make it"], "wasm": "out/teapot.moy/main.wasm"},
+                "native": {"module": None, "rebuild": {
+                    "lines": ["python3 moybyte/tools/jet_cart.py out --cart teapot "
+                              "--native {chip} --unsigned"],
+                    "modules": "out/teapot.moy/"}}}
+        native = _built("esp32s3", "esp32p4")["native"]
+        text = build.bundle_readme(meta, "0" * 40, made, "0" * 64, {}, "r", recipe, native)
+        for chip in ("esp32s3", "esp32p4"):
+            self.assertIn("jet_cart.py out --cart teapot --native %s --unsigned" % chip, text)
+        self.assertIn("which leaves each in out/teapot.moy/.", text)
+        self.assertNotIn("elf_cart.py module", text)
 
 
 if __name__ == "__main__":

@@ -7,8 +7,9 @@ because GitHub builds the tarball on request and does not promise its bytes),
 stages its engine with dg_cart.c and dg_sound.c, patches the seams below, and
 links main.wasm with wasi-sdk on the console's "moy" imports and nothing else. It
 writes the cart folder's main.wasm, manifest.json, config.json, LICENSES.txt
-and cover.png (cover.py draws it); scripts/build.py adds the signed per-chip
-modules and SOURCE.txt.
+and cover.png (cover.py draws it), and names the same staged C and its flags
+for the native modules; scripts/build.py adds the signed per-chip modules,
+AOT and native, and SOURCE.txt.
 
 The WAD is not an input and never an output. LICENSES.txt carries id's
 licence as licenses/doom1.wad.txt has it, which this recipe checks against
@@ -58,9 +59,16 @@ r_draw r_main r_plane r_segs r_sky r_things sha1 sounds statdump st_lib
 st_stuff s_sound tables v_video wi_stuff w_checksum w_main w_wad z_zone
 i_input i_video doomgeneric dg_cart dg_sound""".split()
 
-CFLAGS = ["--target=wasm32-wasi", "-O2", "-DNORMALUNIX", "-DLINUX", "-DSNDSERV",
-          "-D_DEFAULT_SOURCE", "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
-          "-DCMAP256", "-Wno-everything", "-fno-strict-aliasing"]
+DEFINES = ["-DNORMALUNIX", "-DLINUX", "-DSNDSERV", "-D_DEFAULT_SOURCE",
+           "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200", "-DCMAP256"]
+CFLAGS = ["--target=wasm32-wasi", "-O2"] + DEFINES + ["-Wno-everything", "-fno-strict-aliasing"]
+# The native modules' own flags, beside the ones moybyte's tools/elf_cart.py
+# compiles every module of a chip with (its optimisation level among them).
+# The link wraps the POSIX calls Doom's stdio and exit make (dg_cart.c, the
+# SDK's C library's calls), so the module's own files are the cart's.
+NATIVE_WRAP = ("open", "read", "write", "lseek", "close", "unlink", "rename", "mkdir", "exit")
+NATIVE_CFLAGS = DEFINES + ["-w", "-fno-strict-aliasing",
+                           "-Wl," + ",".join("--wrap=" + f for f in NATIVE_WRAP)]
 
 # Where the engine meets the cart: each (file, the upstream text, what it
 # becomes). An anchor that moved is a failed build, never a silent one.
@@ -267,6 +275,12 @@ PATCHES = (
     ("d_main.c",
      "void D_Display (void)\n{",
      "void DG_WipeBegin(void);\nint DG_WipeStep(void);\n\nvoid D_Display (void)\n{"),
+    # G_DeferedPlayDemo keeps the name it is given, and the demo starts
+    # after D_DoomMain has returned to doomgeneric_Create: the name lives
+    # as long as the game, never in D_DoomMain's frame.
+    ("d_main.c",
+     "    char demolumpname[9];\n",
+     "    static char demolumpname[9];\n"),
     # Doom draws straight into the cart's frame: I_VideoBuffer IS
     # DG_ScreenBuffer, so I_FinishUpdate has nothing to copy.
     ("i_video.c",
@@ -319,7 +333,8 @@ CHANGES = {
     "d_main.c": ("2026-09-26", "D_Display begins the screen melt and steps it once a frame "
                  "(DG_WipeBegin, DG_WipeStep) instead of looping on the clock; 2026-09-29: "
                  "G_CheckDemoStatus runs at exit through a wrapper of the exit functions' type; "
-                 "2026-10-03: the saved games' folder is saves/"),
+                 "2026-10-03: the saved games' folder is saves/; 2026-12-12: the -playdemo "
+                 "lump's name is static, since the demo starts after D_DoomMain returns"),
     "g_game.c": ("2026-10-03", "G_DoSaveGame writes the slot's file directly, whose close "
                  "is the cart's atomic write, and a save that could not be kept or outgrew "
                  "vanilla's limit calls DG_SaveFailed instead of reporting \"game saved.\" "
@@ -435,6 +450,11 @@ def cflags(zone_mb):
     """The compiler's flags, with the zone config.json names as the one Doom
     falls back to where a console reads no config.json."""
     return CFLAGS + ["-DDG_ZONE_MB=%d" % zone_mb]
+
+
+def native_cflags(zone_mb):
+    """The native modules' flags, as cflags() is the wasm module's."""
+    return NATIVE_CFLAGS + ["-DDG_ZONE_MB=%d" % zone_mb]
 
 
 def link(ctx, memory, zone_mb):
@@ -558,6 +578,13 @@ def build(ctx, folder):
     return {
         "wasm": wasm,
         "sources": staged,
+        "native": {
+            "sources": [os.path.join(ctx.stage, o + ".c") for o in OBJS],
+            "cflags": native_cflags(zone_mb)
+                      + ["-ffile-prefix-map=%s/=%s" % (ctx.stage, ctx.file_prefix)],
+            "rebuild": {"dir": "doomgeneric", "sources": [o + ".c" for o in OBJS],
+                        "cflags": native_cflags(zone_mb)},
+        },
         "rebuild": {
             "lines": ["cd doomgeneric",
                       ['"$WASI_SDK/bin/clang"'] + cflags(zone_mb) + link_flags(memory)

@@ -85,7 +85,12 @@ cart's `recipe.py` (Doom's fetches doomgeneric at a pinned commit and patches
 it; the Jet carts' run Moybyte's `tools/jet_cart.py` at a pinned moybyte
 commit, through `scripts/jet_recipe.py`), compiles a module per chip and packs
 the release: the cart, and its complete source as one archive, which says
-whose each part is. Moybyte keeps a stamped copy of the Jet carts' folders for
+whose each part is. A compiled cart whose manifest names native chips
+(`"moybyte": {"native": [...]}`; Doom's does) carries, beside each chip's AOT
+module, a native module per named chip, `main.<chip>.elf`, compiled from the
+same C by Moybyte's `tools/elf_cart.py` at the same pinned commit with the
+ESP-IDF toolchain release `scripts/build.py` pins; the console picks which
+runs (Moybyte's `sdk/README.md`, "A compiled cart"). Moybyte keeps a stamped copy of the Jet carts' folders for
 its own tests and on-glass guards (its `ports/jet/`); this repository is where
 the carts change.
 

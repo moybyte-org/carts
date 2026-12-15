@@ -13,5 +13,11 @@
   "writable": [
     "saves/",
     "default.cfg"
-  ]
+  ],
+  "moybyte": {
+    "native": [
+      "esp32s3",
+      "esp32p4"
+    ]
+  }
 }

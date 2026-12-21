@@ -6,7 +6,7 @@
     {
       "id": "doom",
       "name": "Doom",
-      "version": 7,
+      "version": 8,
       "folder": "doom.moy",
       "runtime": "wasm",
       "memory": 30,
@@ -29,22 +29,22 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#doom",
-      "release": "https://os.moybyte.com/releases/carts/doom-v7/doom.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/doom-v8/doom.moy.zip",
       "assets": [
         {
           "name": "doom.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/doom-v7/doom.moy.zip",
-          "mirror": "releases/doom-v7/doom.moy.zip",
-          "size": 1952639,
-          "sha256": "976b46e09920cb72024b766880db6de224a4def8f4013a7a9d7b4feab8213ff0",
+          "url": "https://os.moybyte.com/releases/carts/doom-v8/doom.moy.zip",
+          "mirror": "releases/doom-v8/doom.moy.zip",
+          "size": 1800603,
+          "sha256": "9ea669dd6934498c49e14e59e4586dddbf2e9b4816e660975ae5084226057750",
           "files": {
             "LICENSES.txt": {
               "sha256": "2201b5ef20bd207863737fadbf3fa6ceedee0b4e5cbd8374a028a52b79308bf8",
               "size": 25731
             },
             "SOURCE.txt": {
-              "sha256": "528639e26f9b352e393c1974d0c447ecbf5f5331462e99637f0c32eebca41d5c",
-              "size": 2825
+              "sha256": "f7302726df77aabdc099910d0c56fde46df421d9dcaee1df0380b30ddb2a5bf5",
+              "size": 2765
             },
             "config.json": {
               "sha256": "272b9d5e8bcbcf2f2be82e37f4611afa0ef226ed3445f5a14a5cd017c3e512a5",
@@ -55,12 +55,12 @@
               "size": 5447
             },
             "main.esp32p4.f2.aot": {
-              "sha256": "e5a1452e6157ad0c3813bc6a00efbc81ef9cf88d44b3fc7829a7fef081827661",
-              "size": 737569
+              "sha256": "0a3d3f1c771e6da3534df4eb1cfef32ae617d4b79d7e11361f69a515886e6a1e",
+              "size": 658145
             },
             "main.esp32s3.f2.aot": {
-              "sha256": "8539f8b159e97871db6b4931de71abdaeda62c45f2857fb5b5324026c5107df7",
-              "size": 718665
+              "sha256": "03c5146db8db1947fba06d3807020b389294d040f858a71ce0f7f409d4c1e387",
+              "size": 646113
             },
             "main.wasm": {
               "sha256": "363250f2f186bfb97db235ba6eed05b041361ff0d54f7756a09f639a93119dc8",
@@ -74,10 +74,10 @@
         }
       ],
       "source_asset": {
-        "name": "doom-v7-source.tar.gz",
-        "url": "https://os.moybyte.com/releases/carts/doom-v7/doom-v7-source.tar.gz",
-        "size": 526770,
-        "sha256": "6d5a00c751834f2f65d545703875defeea8da3f70e9643ca9eaef993aaf72cc5"
+        "name": "doom-v8-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/doom-v8/doom-v8-source.tar.gz",
+        "size": 543260,
+        "sha256": "a9dde92bc36c27e40813939ee6f4c86b99d5e524c3052b6c6521e3d8ffd1e9ef"
       },
       "external": [
         {
@@ -104,21 +104,21 @@
         }
       ],
       "build": {
-        "commit": "7e548c70377ac07a3ee604191392badeb623c4f8",
+        "commit": "2df1b5a1b57011599ca28e68f78c2867d61b6821",
         "keys": {
-          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 0\n",
-          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 0\n"
+          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 1\n",
+          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 1\n"
         },
         "modules": {
           "esp32p4": {
             "name": "main.esp32p4.f2.aot",
-            "unsigned_sha256": "e46a24e56fb245a62ead834a0f8e2eec667c0817ebb4b156fe9aa440f84b739d",
-            "unsigned_size": 737297
+            "unsigned_sha256": "6ac075b2ee2f9cdceeed8f8d0047af1f2a1da1f0941ae31ac4d2a126af47c4e2",
+            "unsigned_size": 657873
           },
           "esp32s3": {
             "name": "main.esp32s3.f2.aot",
-            "unsigned_sha256": "9e47e84dceee85eed3bb4dbd05452004469f793ff52b87c4dc725926f125ff4c",
-            "unsigned_size": 718393
+            "unsigned_sha256": "d3d892cd37b6a15f3a5b1a4f9544e7916f5742bd259f1c2d68f0d6bda1de30f6",
+            "unsigned_size": 645841
           }
         },
         "pins": {
@@ -128,23 +128,23 @@
             "url": "https://github.com/ozkl/doomgeneric/tree/dcb7a8dbc7a16ce3dda29382ac9aae9d77d21284"
           },
           "moybyte": {
-            "commit": "94e8de55429775f6f859423d47b5f7103db529a9",
+            "commit": "2ef5071efd3fbded64b2060624cbcab242429150",
             "note": "the module build path, scripts/build.py's MOYBYTE_FILES and the recipe's (in the source bundle under moybyte/); device/moy_ota.py only checks the signatures",
-            "tree_sha256": "39d80a3cacb4bc388d9a14ec4e0a1864fc9745e995d4eecb00c6873e62406337",
-            "url": "https://github.com/moybyte-org/moybyte/tree/94e8de55429775f6f859423d47b5f7103db529a9"
+            "tree_sha256": "3943ee1126135c9f53031dd0be1bd3d007c0def9cdc5f8613945723785b569f1",
+            "url": "https://github.com/moybyte-org/moybyte/tree/2ef5071efd3fbded64b2060624cbcab242429150"
           },
           "wamr-fork": {
-            "commit": "3e3909d8ce86afe8112f30b70427d3ffc5456f72",
+            "commit": "cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014",
             "note": "the runtime fork moybyte vendored at this commit, a record only: a board takes a module by its compiled-code format, the f<N> in its name",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/3e3909d8ce86afe8112f30b70427d3ffc5456f72"
+            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014"
           },
           "wamrc-riscv32": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-riscv32"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-riscv32"
           },
           "wamrc-xtensa": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-xtensa"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-xtensa"
           },
           "wasi-sdk": {
             "sha256": "c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5",
@@ -157,7 +157,7 @@
     {
       "id": "esp88",
       "name": "ESP 88",
-      "version": 4,
+      "version": 5,
       "folder": "esp88.moy",
       "runtime": "wasm",
       "memory": 27,
@@ -180,22 +180,22 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#esp88",
-      "release": "https://os.moybyte.com/releases/carts/esp88-v4/esp88.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/esp88-v5/esp88.moy.zip",
       "assets": [
         {
           "name": "esp88.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/esp88-v4/esp88.moy.zip",
-          "mirror": "releases/esp88-v4/esp88.moy.zip",
-          "size": 1232873,
-          "sha256": "550d5f4a34599ae8c47706efc0d243fcce6153301c42829850fa724e1094a7b9",
+          "url": "https://os.moybyte.com/releases/carts/esp88-v5/esp88.moy.zip",
+          "mirror": "releases/esp88-v5/esp88.moy.zip",
+          "size": 1182878,
+          "sha256": "37e1165d81fc153b4b20c537d5dc66095517e1281a373c07dc74aad005b088d1",
           "files": {
             "LICENSES.txt": {
               "sha256": "b526fb14126ea64979b108de6980d36bab79794b0f642aba28014a2f114ff83f",
               "size": 1886
             },
             "SOURCE.txt": {
-              "sha256": "66c4f2813a17a9a12861c664f4ca9761d95acc7295f02b2b4ae33667f958aefd",
-              "size": 3050
+              "sha256": "955d6fad28d5db79dc5ebf8120de7e21ef668f6f77129c1f6d38191eb948da69",
+              "size": 3039
             },
             "assets.bin": {
               "sha256": "475b8d26629209f8bcbac1684789d684a0efa2e48a62c019822fc19734c30eed",
@@ -210,12 +210,12 @@
               "size": 20669
             },
             "main.esp32p4.f2.aot": {
-              "sha256": "fa3975063129049226543d3b6974c91ba3862e4ad3e76f1fa70b0a4e9eff026d",
-              "size": 395681
+              "sha256": "0dbb1e81d80d64d1683f6814111d52e63c1b65f6c9854ea71881641d6919f1f7",
+              "size": 367173
             },
             "main.esp32s3.f2.aot": {
-              "sha256": "d20027ee94f604c53479a57237fbc2d2f59f6e1b0a5a9d712fb1ce5243a5cbf4",
-              "size": 376181
+              "sha256": "ee88620b50c827ca477bf554c6c041d5ff401a8ac971d518ee7d71543f1c3d06",
+              "size": 354705
             },
             "main.wasm": {
               "sha256": "868f17fb1d92f440923d6b3d1e6d86e2250930b596305704672694f0c50e47c5",
@@ -229,28 +229,28 @@
         }
       ],
       "source_asset": {
-        "name": "esp88-v4-source.tar.gz",
-        "url": "https://os.moybyte.com/releases/carts/esp88-v4/esp88-v4-source.tar.gz",
-        "size": 264595,
-        "sha256": "f6b9910b5cd05b6f566b881a86e2c7f0707e55d0284d70970f96a8392fe21fd9"
+        "name": "esp88-v5-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/esp88-v5/esp88-v5-source.tar.gz",
+        "size": 286719,
+        "sha256": "c3ee446e76c78539c36920cee98d34121dbce45246734e19eb62b7bfd31e11ad"
       },
       "external": [],
       "build": {
-        "commit": "130073a3c9161d384eb79bcc8ddde697897afd4f",
+        "commit": "2df1b5a1b57011599ca28e68f78c2867d61b6821",
         "keys": {
-          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 0\n",
-          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 0\n"
+          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 1\n",
+          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 1\n"
         },
         "modules": {
           "esp32p4": {
             "name": "main.esp32p4.f2.aot",
-            "unsigned_sha256": "26c1c5e8c2ce0e74a40a1684cb98fc0165b7fc97664c9295be87285eb01be8a5",
-            "unsigned_size": 395409
+            "unsigned_sha256": "0acb92c388b583dc64361c3bf2eb1a892139613c5ef71b790df869549577919a",
+            "unsigned_size": 366901
           },
           "esp32s3": {
             "name": "main.esp32s3.f2.aot",
-            "unsigned_sha256": "a05e66492efe9af46f57287588b59ef9243d6f10aa8e90e1027b8ba9d212758c",
-            "unsigned_size": 375909
+            "unsigned_sha256": "152e003b697c4d9227076b0e52f73b86068c9cea2bbc5d9eb31e473b57da9b7a",
+            "unsigned_size": 354433
           }
         },
         "pins": {
@@ -265,23 +265,23 @@
             "url": "https://github.com/CubeCoders/JetExamples/tree/57b05a240f5bcaa02a18d62a1206ce7053dc09dc"
           },
           "moybyte": {
-            "commit": "eefdf0fd7f3d1be010eaf3045e81b01900071646",
+            "commit": "2ef5071efd3fbded64b2060624cbcab242429150",
             "note": "the module build path, scripts/build.py's MOYBYTE_FILES and the recipe's (in the source bundle under moybyte/); device/moy_ota.py only checks the signatures",
-            "tree_sha256": "089f2bf972c78a621fe20be5c759d19b098ad5dc8d58baf59585c335d262000c",
-            "url": "https://github.com/moybyte-org/moybyte/tree/eefdf0fd7f3d1be010eaf3045e81b01900071646"
+            "tree_sha256": "0cc50be956b4b02af6906c0ec6a16fed7644cfe6d404349e32e2e8f381169513",
+            "url": "https://github.com/moybyte-org/moybyte/tree/2ef5071efd3fbded64b2060624cbcab242429150"
           },
           "wamr-fork": {
-            "commit": "a03cce7e8ceb08a22e2527a9a9e69b0197459369",
-            "note": "the runtime the modules are keyed for; a board built for another refuses them",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/a03cce7e8ceb08a22e2527a9a9e69b0197459369"
+            "commit": "cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014",
+            "note": "the runtime fork moybyte vendored at this commit, a record only: a board takes a module by its compiled-code format, the f<N> in its name",
+            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014"
           },
           "wamrc-riscv32": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-riscv32"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-riscv32"
           },
           "wamrc-xtensa": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-xtensa"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-xtensa"
           },
           "wasi-sdk": {
             "sha256": "c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5",
@@ -466,7 +466,7 @@
     {
       "id": "teapot",
       "name": "Jet Teapot",
-      "version": 4,
+      "version": 5,
       "folder": "teapot.moy",
       "runtime": "wasm",
       "memory": 13,
@@ -489,22 +489,22 @@
         "h": 128
       },
       "source": "https://os.moybyte.com/carts/#teapot",
-      "release": "https://os.moybyte.com/releases/carts/teapot-v4/teapot.moy.zip",
+      "release": "https://os.moybyte.com/releases/carts/teapot-v5/teapot.moy.zip",
       "assets": [
         {
           "name": "teapot.moy.zip",
-          "url": "https://os.moybyte.com/releases/carts/teapot-v4/teapot.moy.zip",
-          "mirror": "releases/teapot-v4/teapot.moy.zip",
-          "size": 786221,
-          "sha256": "7390e8b33c86df9fb8f4f451a49ab547f2bf33d67819eef7862e098ca59c9f56",
+          "url": "https://os.moybyte.com/releases/carts/teapot-v5/teapot.moy.zip",
+          "mirror": "releases/teapot-v5/teapot.moy.zip",
+          "size": 729366,
+          "sha256": "6e90f259bfad946040b92e66553c841bc7650d4ed17fc0dbb7a5c50cc6d96544",
           "files": {
             "LICENSES.txt": {
               "sha256": "bdb7ed2382102071ea37616de813c9d84c4b6a1234f3d4294fa2efd7cedd68f3",
               "size": 2695
             },
             "SOURCE.txt": {
-              "sha256": "51700d4abc55ff47e885d2cc74cdab0f0d33358fdefecba113949abd20e273ff",
-              "size": 3061
+              "sha256": "4dc5fb80564a5a014d40395abc6a7c836e65ddcd8051cf492a4e0295abca2573",
+              "size": 3050
             },
             "config.json": {
               "sha256": "b467d52646e43dc618da0c00b0a3eeeb5fd855c55135da0fd6182f0fdc256dc6",
@@ -515,12 +515,12 @@
               "size": 7535
             },
             "main.esp32p4.f2.aot": {
-              "sha256": "35b9419313c95a440e4e8258280f8a22fbc379dbe107921bfcb086e782305413",
-              "size": 269649
+              "sha256": "39057c4277b8f79d6387d0a32326dd1409a3a47e900cc66e4fe36cbfd02a72d1",
+              "size": 238221
             },
             "main.esp32s3.f2.aot": {
-              "sha256": "5d32aa2e5ce40deace018b679ceac885eaf0190185a1a74255461d105e6bf52c",
-              "size": 249361
+              "sha256": "7df66e99c91aab2720f0e62f92c56925a4109f9163d44a36cd7c860abe588ec1",
+              "size": 223945
             },
             "main.wasm": {
               "sha256": "ab8da5842c9317094b7f6317b7130d655b48e19499b716121494fc0df175579c",
@@ -538,28 +538,28 @@
         }
       ],
       "source_asset": {
-        "name": "teapot-v4-source.tar.gz",
-        "url": "https://os.moybyte.com/releases/carts/teapot-v4/teapot-v4-source.tar.gz",
-        "size": 255162,
-        "sha256": "8721d2b33ccf0d29c091a6e0d754c63d89629dc959ee3d3ef81f72c6ad675308"
+        "name": "teapot-v5-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/teapot-v5/teapot-v5-source.tar.gz",
+        "size": 277486,
+        "sha256": "293d9b0398ded900245fe212ee735411c0443b67b813bd32f305ee18aa1a1b50"
       },
       "external": [],
       "build": {
-        "commit": "130073a3c9161d384eb79bcc8ddde697897afd4f",
+        "commit": "2df1b5a1b57011599ca28e68f78c2867d61b6821",
         "keys": {
-          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 0\n",
-          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 0\n"
+          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 1\n",
+          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 1\n"
         },
         "modules": {
           "esp32p4": {
             "name": "main.esp32p4.f2.aot",
-            "unsigned_sha256": "d3ed84387b9502a209b243a1084348a0d14715f213e1c610456d40c922b2c66b",
-            "unsigned_size": 269377
+            "unsigned_sha256": "b5591fa55c5c40cf738053b096e13bbd80e0dcc9ec683d46859aade33dbd04b2",
+            "unsigned_size": 237949
           },
           "esp32s3": {
             "name": "main.esp32s3.f2.aot",
-            "unsigned_sha256": "d42b05d19ec9fe84b2b23cf2f76be6c3850dad4e9549ec3b3f72f8fed40d2d1d",
-            "unsigned_size": 249089
+            "unsigned_sha256": "8a77a132854292459c75c23daba8d70ebdca1c28269433ed2eca177f9aa231d9",
+            "unsigned_size": 223673
           }
         },
         "pins": {
@@ -574,23 +574,23 @@
             "url": "https://github.com/CubeCoders/JetExamples/tree/57b05a240f5bcaa02a18d62a1206ce7053dc09dc"
           },
           "moybyte": {
-            "commit": "eefdf0fd7f3d1be010eaf3045e81b01900071646",
+            "commit": "2ef5071efd3fbded64b2060624cbcab242429150",
             "note": "the module build path, scripts/build.py's MOYBYTE_FILES and the recipe's (in the source bundle under moybyte/); device/moy_ota.py only checks the signatures",
-            "tree_sha256": "089f2bf972c78a621fe20be5c759d19b098ad5dc8d58baf59585c335d262000c",
-            "url": "https://github.com/moybyte-org/moybyte/tree/eefdf0fd7f3d1be010eaf3045e81b01900071646"
+            "tree_sha256": "0cc50be956b4b02af6906c0ec6a16fed7644cfe6d404349e32e2e8f381169513",
+            "url": "https://github.com/moybyte-org/moybyte/tree/2ef5071efd3fbded64b2060624cbcab242429150"
           },
           "wamr-fork": {
-            "commit": "a03cce7e8ceb08a22e2527a9a9e69b0197459369",
-            "note": "the runtime the modules are keyed for; a board built for another refuses them",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/a03cce7e8ceb08a22e2527a9a9e69b0197459369"
+            "commit": "cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014",
+            "note": "the runtime fork moybyte vendored at this commit, a record only: a board takes a module by its compiled-code format, the f<N> in its name",
+            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/cdc8d6829f5f4eadeb5f914b38e6cb2e601c7014"
           },
           "wamrc-riscv32": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-riscv32"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-riscv32"
           },
           "wamrc-xtensa": {
-            "sha256": "731e53a93b96232868c5560cd8869b055549350f252f86e977879d6076245248",
-            "url": "https://github.com/moybyte-org/wasm-micro-runtime/releases/download/wamrc-2.4.5-moybyte-4/wamrc-xtensa"
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-xtensa"
           },
           "wasi-sdk": {
             "sha256": "c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5",

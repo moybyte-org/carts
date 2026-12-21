@@ -43,14 +43,16 @@ THE MOYBYTE TOOLS are read at a pinned commit, never from a working tree:
 from a local moybyte checkout's object store (`git show <commit>:<path>`,
 read-only; --moybyte, default ../moybyte) or, when that checkout does not
 have the commit, from GitHub at that commit. MOYBYTE_FILES is the module
-build path every cart takes -- compile, key, sign -- all MIT but two
-generated pin files, and checked against MOYBYTE_TREE_SHA256 (a recipe's
-own MOYBYTE_FILES against its MOYBYTE_SHA256) before anything imports it;
-the cart's whole set goes into its source bundle. MOYBYTE_CHECK,
+build path every cart takes -- compile, key, sign -- MIT but for two
+generated pin files and moy_ota.h (FSL-1.1-MIT, the trailer's magic), and
+checked against MOYBYTE_TREE_SHA256 (a recipe's own MOYBYTE_FILES against
+its MOYBYTE_SHA256) before anything imports it; the cart's whole set goes
+into its source bundle, whose README says whose each file is. MOYBYTE_CHECK,
 device/moy_ota.py (FSL-1.1-MIT), is pinned by its own sha256, kept apart,
-and only checks the signatures after the build; it is never bundled and
-nothing on the build path imports it. The compilers are the ones the tools
-pin by sha256 (the fork's wamrc release).
+and only gives the public keys the signatures are checked against after the
+build (read out of its source, never imported); it is never bundled. The
+compilers are the ones the tools pin by sha256 (the fork's wamrc release),
+whose default build is a module that runs in place (its key's `xip 1`).
 
 SIGNING. The modules are signed with the Moybyte OTA signing key, which
 tools/wasm_module.py finds itself ($MOYBYTE_OTA_SIGNING_KEY, else
@@ -132,31 +134,40 @@ FOLDER_RUNTIMES = ("theme", "lua")
 # Moybyte's module build path -- compile, key and sign -- at the commit this
 # build takes it from. The tree hash is every file's path and sha256, sorted,
 # one per line. Every file here goes into each source bundle under moybyte/:
-# the tools are MIT (tools/wat.py is moy-spec's, vendored into moybyte), and
-# the two pin files are generated data naming the runtime fork.
+# the tools are MIT, with the key_source.py and rsa_check.py ota_sign.py
+# imports (tools/wat.py is moy-spec's, vendored into moybyte), the two pin
+# files are generated data naming the runtime fork, and moy_ota.h is
+# FSL-1.1-MIT (MOYBYTE_FSL_FILES).
 MOYBYTE_REPO = "moybyte-org/moybyte"
-MOYBYTE_COMMIT = "94e8de55429775f6f859423d47b5f7103db529a9"
+MOYBYTE_COMMIT = "2ef5071efd3fbded64b2060624cbcab242429150"
 MOYBYTE_FILES = (
+    "LICENSES/FSL-1.1-MIT.md",              # the licence of the files MOYBYTE_FSL_FILES names
     "LICENSES/MIT.md",                      # the MIT text the tools' headers name
+    "native/moy_net/moy_ota.h",             # the module file's signature trailer (its magic)
     "native/moy_wasm/moy_wasm_key.h",       # each chip's compiler flags and the signature layout
     "native/moy_wasm/wamr_pin.h",           # data: the runtime fork moybyte vendored
     "native/moy_wasm/wamr_vendor.json",     # data: the same fork commit, as the tools read it
+    "runtime/carts/rsa_check.py",           # a signature's check, imported by ota_sign.py
+    "tools/key_source.py",                  # where the signing key comes from, for ota_sign.py
     "tools/ota_sign.py",                    # the signature scheme, imported by wasm_module.py
     "tools/wasm_cart.py",                   # aot_name: where a board looks for its module
     "tools/wasm_module.py",                 # compile, key and sign a module per chip
     "tools/wat.py",                         # imported by wasm_cart.py
 )
-MOYBYTE_TREE_SHA256 = "39d80a3cacb4bc388d9a14ec4e0a1864fc9745e995d4eecb00c6873e62406337"
-MOYBYTE_MIT = ("tools/ota_sign.py", "tools/wasm_cart.py", "tools/wasm_module.py", "tools/wat.py",
+MOYBYTE_TREE_SHA256 = "3943ee1126135c9f53031dd0be1bd3d007c0def9cdc5f8613945723785b569f1"
+MOYBYTE_MIT = ("runtime/carts/rsa_check.py", "tools/key_source.py", "tools/ota_sign.py",
+               "tools/wasm_cart.py", "tools/wasm_module.py", "tools/wat.py",
                "native/moy_wasm/moy_wasm_key.h")
 MOYBYTE_DATA = ("native/moy_wasm/wamr_pin.h", "native/moy_wasm/wamr_vendor.json")
+# What the tools read a constant from -- the trailer's magic -- is
+# FSL-1.1-MIT, compiled into nothing.
+MOYBYTE_FSL_FILES = ("native/moy_net/moy_ota.h",)
 
 # The signature check after the build, and nothing else: the public keys a
-# board trusts, and the arithmetic that checks a signature against them. It is
-# FSL-1.1-MIT, so it is never in the source bundle, and nothing on the build
-# path imports it.
+# board trusts, which ota_sign.public_keys reads out of its source. It is
+# FSL-1.1-MIT, so it is never in the source bundle, and nothing imports it.
 MOYBYTE_CHECK = ("device/moy_ota.py",
-                 "deddc4e2c1a38f82fb24af796d367560eeefed42dadd3a6d0e8408ef25ce6e79")
+                 "2fe0c425328cc1e927451de20f8e0e07be2673eba2f40a096e837459a87ee11e")
 
 # A Lua cart's signed chunks (moybyte's tools/lua_sign.py): each script `x.lua`
 # compiled by moybyte's Lua VM and dumped stripped and aligned (tools/lua_dump.c),
@@ -326,12 +337,12 @@ def moybyte_sets(recipe):
 
 
 def moybyte_tools(checkout, recipe):
-    """(wasm_module, wasm_cart, root, files): the build path imported from
-    the cart's moybyte files at MOYBYTE_COMMIT (moybyte_sets), written under
-    build/moybyte/<commit>-<set> after each set's tree hash checks, with the
-    signature check pointed at MOYBYTE_CHECK's file, which is kept apart under
-    build/moybyte-check/. `files` is {path: bytes}, the set the source bundle
-    carries under moybyte/."""
+    """(wasm_module, wasm_cart, root, files, check): the build path imported
+    from the cart's moybyte files at MOYBYTE_COMMIT (moybyte_sets), written
+    under build/moybyte/<commit>-<set> after each set's tree hash checks.
+    `files` is {path: bytes}, the set the source bundle carries under
+    moybyte/; `check` is MOYBYTE_CHECK's file, kept apart under
+    build/moybyte-check/, whose public keys verify() reads."""
     sets = moybyte_sets(recipe)
     paths = sorted(set(p for files, _pin, _what in sets for p in files))
     root = os.path.join(BUILD, "moybyte", "%s-%s" % (
@@ -386,10 +397,8 @@ def moybyte_tools(checkout, recipe):
         raise BuildError("tools.wasm_module was imported from %s, not the pinned copy"
                          % wasm_module.__file__)
     # The pinned compilers are cached once per compiler release, which the
-    # tool names; it still refuses one whose sha256 is not its pin. verify()
-    # reads the check file.
+    # tool names; it still refuses one whose sha256 is not its pin.
     wasm_module.DIST = os.path.join(TOOLCHAIN, "wamrc", os.path.basename(wasm_module.RELEASE))
-    wasm_module.MOY_OTA = check
     if any(os.path.basename(getattr(m, "__file__", None) or "") == "moy_ota.py"
            for m in list(sys.modules.values())):
         raise BuildError("the build path imported moy_ota.py")
@@ -397,7 +406,25 @@ def moybyte_tools(checkout, recipe):
     if '"%s"' % wasm_module.fork_commit() not in pin_h:
         raise BuildError("moybyte %s: wamr_pin.h and wamr_vendor.json name different forks"
                          % MOYBYTE_COMMIT[:12])
-    return wasm_module, wasm_cart, root, have
+    return wasm_module, wasm_cart, root, have, check
+
+
+def verify(wasm_module, check, data, chip):
+    """None when `data`, a module file, carries a signature a board built at
+    MOYBYTE_COMMIT trusts over the text an AOT module's scheme signs; else
+    why not. The public keys are moy_ota.OTA_PUBLIC_KEYS, read out of the
+    check file's source (ota_sign.public_keys), which nothing imports."""
+    module, sig = wasm_module.split(data)
+    if sig is None:
+        return "unsigned module"
+    if not sig:
+        return "malformed signature"
+    text = wasm_module.signed_text(module, chip)
+    ota_sign = wasm_module.ota_sign
+    if not any(ota_sign._verify_bytes(text, sig.hex(), int(n, 16) if isinstance(n, str) else n, e)
+               for n, e in ota_sign.public_keys(check)):
+        return "bad signature"
+    return None
 
 
 def wasi_sdk():
@@ -570,6 +597,10 @@ def _licence_groups(meta, made, recipe):
     groups.append(("data", ["moybyte/" + p for p in MOYBYTE_DATA],
                    ["Generated records of the runtime fork commit moybyte vendored;",
                     "a module is keyed by its compiled-code format, not by it."]))
+    groups.append(("FSL-1.1-MIT (Moybyte)", ["moybyte/" + p for p in MOYBYTE_FSL_FILES],
+                   ["The text is moybyte/LICENSES/FSL-1.1-MIT.md. It is read by the",
+                    "tools for a constant (the trailer's magic); it is compiled into",
+                    "no module."]))
     return groups
 
 
@@ -762,7 +793,7 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
     if manifest.get("runtime") in FOLDER_RUNTIMES:
         return build_folder(cart_id, meta, manifest, out_root, commit, checkout, signed)
     recipe = load_recipe(cart_id)
-    wasm_module, wasm_cart, moybyte_root, moybyte_files = moybyte_tools(checkout, recipe)
+    wasm_module, wasm_cart, moybyte_root, moybyte_files, check = moybyte_tools(checkout, recipe)
     ota_sign = wasm_module.ota_sign
     if signed and not (os.environ.get(ota_sign.ENV_KEY) or os.path.isfile(ota_sign.DEFAULT_KEY)):
         raise BuildError("no signing key ($%s or %s); only Moybyte signs a release. "
@@ -797,7 +828,7 @@ def build(cart_id, out_root, checkout, commit, file_prefix="", signed=True):
         wasm_module.build(wasm, chip, path, signed=signed)
         with open(path, "rb") as f:
             data = f.read()
-        why = wasm_module.verify(data, chip) if signed else None
+        why = verify(wasm_module, check, data, chip) if signed else None
         if why is not None:
             raise BuildError("%s: a board built at moybyte %s refuses it: %s"
                              % (os.path.basename(path), MOYBYTE_COMMIT[:12], why))
@@ -1068,7 +1099,7 @@ def verify_release(cart_id, assets, checkout, commit):
         return verify_folder(cart_id, assets, commit, checkout)
     info = build(cart_id, os.path.join(BUILD, "verify-release"), checkout, commit,
                  signed=False)
-    wasm_module, wasm_cart, _root, _files = moybyte_tools(checkout, load_recipe(cart_id))
+    wasm_module, wasm_cart, _root, _files, check = moybyte_tools(checkout, load_recipe(cart_id))
     meta = load_json(os.path.join(CARTS, cart_id, "cart.json"))
     main = load_json(os.path.join(CARTS, cart_id, "manifest.json")).get("main", "main.wasm")
     chip_of = {wasm_cart.aot_name(main, chip): chip for chip in meta["chips"]}
@@ -1105,7 +1136,7 @@ def verify_release(cart_id, assets, checkout, commit):
                 module, sig = wasm_module.split(data)
                 if module != ours:
                     raise BuildError("%s: the released module is not this build's" % fn)
-                why = wasm_module.verify(data, chip)
+                why = verify(wasm_module, check, data, chip)
                 if not sig or why is not None:
                     raise BuildError("%s: the module is this build's, but its signature is "
                                      "refused: %s" % (fn, why or "none"))

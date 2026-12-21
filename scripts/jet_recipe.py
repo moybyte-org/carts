@@ -91,7 +91,7 @@ MOYBYTE_FILES = (
     "ports/jet/jet/src/TrigLUT.cpp",
     "ports/jet/jet/src/TrigLUT.hpp",
 )
-MOYBYTE_SHA256 = "8d4074a2e0073557e2296be9f57e68ddeacb223a58261b73099dee202c9a9f1c"
+MOYBYTE_SHA256 = "2517141bc53a257a2460028dcc8c34abb45248b1be44e0a5af73a91f76d88172"
 MOYBYTE_LICENCES = (
     ("MIT (Moybyte)", ("native/moycore/libmoy/moy_wasm.c", "tools/jet_cart.py"),
      ("moybyte/native/moycore/libmoy/moy_wasm.c is moy-spec's too.",)),

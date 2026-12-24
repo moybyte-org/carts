@@ -149,7 +149,7 @@ FOLDER_RUNTIMES = ("theme", "lua")
 # files are generated data naming the runtime fork, and moy_ota.h is
 # FSL-1.1-MIT (MOYBYTE_FSL_FILES).
 MOYBYTE_REPO = "moybyte-org/moybyte"
-MOYBYTE_COMMIT = "f75fa190cd2fe2f113d58fa674960779ba9f853b"
+MOYBYTE_COMMIT = "d5babda0fc31d69d926c13d996d8e1118e3386a9"
 MOYBYTE_FILES = (
     "LICENSES/FSL-1.1-MIT.md",              # the licence of the files MOYBYTE_FSL_FILES names
     "LICENSES/MIT.md",                      # the MIT text the tools' headers name
@@ -200,7 +200,7 @@ MOYBYTE_NATIVE_FILES = (
     "tools/elf_xip.py",                     # a P4 module made to run in place
 )
 MOYBYTE_NATIVE_DIRS = ("sdk/include", "sdk/libc", "sdk/src", "sdk/sysroot")
-MOYBYTE_NATIVE_TREE_SHA256 = "18f27c3f32300daa1b31a3bfc80794ea926a8565d9fef7c56ba44bdb44a61895"
+MOYBYTE_NATIVE_TREE_SHA256 = "e8e9311ab7e9df1289e8e5c3432e7b60f8970df0a40ae7f4ed78bf781ebe1117"
 # The toolchains a native module is compiled with: the ESP-IDF's, by release
 # (tools/elf_cart.py takes the newest under ~/.espressif). Another release
 # compiles other bytes, so a build refuses one that is not this.
@@ -211,7 +211,7 @@ NATIVE_TOOLCHAINS = {"xtensa-esp-elf": "esp-14.2.0_20260121",
 # board trusts, which ota_sign.public_keys reads out of its source. It is
 # FSL-1.1-MIT, so it is never in the source bundle, and nothing imports it.
 MOYBYTE_CHECK = ("device/moy_ota.py",
-                 "2fe0c425328cc1e927451de20f8e0e07be2673eba2f40a096e837459a87ee11e")
+                 "193e9cd600aac8467c4da7103953f41b8460d560d6db8dedd9f64be49ccd72f3")
 
 # A Lua cart's signed chunks (moybyte's tools/lua_sign.py): each script `x.lua`
 # compiled by moybyte's Lua VM and dumped stripped and aligned (tools/lua_dump.c),

@@ -12,8 +12,16 @@ may read, the RV32 JIT's inline stores among them, wait for that line. The
 renderer is compiled twice (video_second.cc), so two lines are drawn at
 once.
 
+And its JIT's tables of a game's ROM code taken whole as the game opens,
+before its cartridge fills the memory that is left (port/gba.c): a table
+that grew in play was refused there, and the game interpreted from then on.
+A block with no room for its regions is a full cache, flushed and filled
+again; one with no room for its entries is looked up the core's longer way.
+And an address past the bus's 28 bits, which only a broken game makes, is
+unmapped to the interpreter's fetches and reads, not memory past its table.
+
 diff --git a/cpu.cc b/cpu.cc
-index ebc86e3..8126387 100644
+index ebc86e3..cebd043 100644
 --- a/cpu.cc
 +++ b/cpu.cc
 @@ -47,22 +47,6 @@ const u8 bit_count[256] =
@@ -39,7 +47,108 @@ index ebc86e3..8126387 100644
  
  #define arm_decode_data_proc_reg(opcode)                                      \
    u32 rn = (opcode >> 16) & 0x0F;                                             \
-@@ -3871,7 +3855,9 @@ void init_cpu(void)
+@@ -584,12 +568,19 @@ static const u8 gba_header_logo[156] = {
+   reg[REG_CPSR] = (n_flag << 31) | (z_flag << 30) | (c_flag << 29) |          \
+    (v_flag << 28) | (reg[REG_CPSR] & 0xFF)                                    \
+ 
++// Moybyte: past the bus's 28 bits nothing is mapped, and the I/O registers
++// are no 32 KB to fetch from.
++static inline u8 *fetch_page(u32 region)
++{
++  return region < 8 * 1024 && (region >> 9) != 0x04 ? memory_map_read[region] : NULL;
++}
++
+ #define check_pc_region()                                                     \
+   new_pc_region = (reg[REG_PC] >> 15);                                        \
+   if(new_pc_region != pc_region)                                              \
+   {                                                                           \
+     pc_region = new_pc_region;                                                \
+-    pc_address_block = memory_map_read[new_pc_region];                        \
++    pc_address_block = fetch_page(new_pc_region);                             \
+     touch_gamepak_page(pc_region);                                            \
+                                                                               \
+     if(!pc_address_block)                                                     \
+@@ -876,6 +867,7 @@ const u32 spsr_masks[4] = { 0x00000000, 0x000000EF, 0xF0000000, 0xF00000EF };
+      (((_address >> 24) == 0) && (reg[REG_PC] >= 0x4000)) ||  /* BIOS read */ \
+      (_address & aligned_address_mask##size) ||      /* Unaligned access */   \
+      _io_handler ||                                  /* Special I/O read */   \
++     _address >= 0x10000000 ||                       /* Past the bus */       \
+      !(map = memory_map_read[_address >> 15])        /* Unmapped memory */    \
+   )                                                                           \
+   {                                                                           \
+@@ -914,7 +906,7 @@ const u32 spsr_masks[4] = { 0x00000000, 0x000000EF, 0xF0000000, 0xF00000EF };
+ #define load_aligned32(address, dest)                                         \
+ {                                                                             \
+   u32 _address = address;                                                     \
+-  u8 *map = memory_map_read[_address >> 15];                                  \
++  u8 *map = _address < 0x10000000 ? memory_map_read[_address >> 15] : NULL;   \
+   bool _io_handler = ((_address >> 24) == 0x04) &&                            \
+                      io_read_requires_handler(_address);                       \
+   if(_address < 0x10000000)                                                   \
+@@ -1397,7 +1389,7 @@ inline cpu_alert_type exec_thumb_block_mem(u32 rn, u32 reglist, s32 &cycles_rema
+   {                                                                           \
+     thumb_pc_offset(2);                                                       \
+   }                                                                           \
+-  cycles_remaining -= ws_cyc_nseq[reg[REG_PC] >> 24][0];                      \
++  cycles_remaining -= ws_cyc_nseq[(reg[REG_PC] >> 24) & 0x0F][0];                      \
+ }                                                                             \
+ 
+ // r8-r12 are shared by all modes except FIQ. r13-r14 have separate banks.
+@@ -1643,7 +1635,7 @@ static u32 execute_arm_internal(u32 cycles, bool vram_only, u64 *steps = NULL)
+   u32 condition;
+   u32 n_flag, z_flag, c_flag, v_flag;
+   u32 pc_region = (reg[REG_PC] >> 15);
+-  u8 *pc_address_block = memory_map_read[pc_region];
++  u8 *pc_address_block = fetch_page(pc_region);
+   u32 new_pc_region;
+   s32 cycles_remaining;
+   u32 update_ret;
+@@ -2284,7 +2276,7 @@ arm_loop:
+                    {
+                       reg[REG_PC] = src;
+                    }
+-                   cycles_remaining -= ws_cyc_nseq[reg[REG_PC] >> 24][1];
++                   cycles_remaining -= ws_cyc_nseq[(reg[REG_PC] >> 24) & 0x0F][1];
+                 }
+                 else
+                 {
+@@ -3203,7 +3195,7 @@ arm_loop:
+                 /* B offset */
+                 arm_decode_branch();
+                 reg[REG_PC] += offset + 8;
+-                cycles_remaining -= ws_cyc_nseq[reg[REG_PC] >> 24][1];
++                cycles_remaining -= ws_cyc_nseq[(reg[REG_PC] >> 24) & 0x0F][1];
+                 break;
+              }
+ 
+@@ -3213,7 +3205,7 @@ arm_loop:
+                 arm_decode_branch();
+                 reg[REG_LR] = reg[REG_PC] + 4;
+                 reg[REG_PC] += offset + 8;
+-                cycles_remaining -= ws_cyc_nseq[reg[REG_PC] >> 24][1];
++                cycles_remaining -= ws_cyc_nseq[(reg[REG_PC] >> 24) & 0x0F][1];
+                 break;
+              }
+ 
+@@ -3722,7 +3714,7 @@ thumb_loop:
+                 thumb_decode_branch();
+                 s32 br_offset = ((s32)(offset << 21) >> 20) + 4;
+                 reg[REG_PC] += br_offset;
+-                cycles_remaining -= ws_cyc_nseq[reg[REG_PC] >> 24][0];
++                cycles_remaining -= ws_cyc_nseq[(reg[REG_PC] >> 24) & 0x0F][0];
+                 break;
+              }
+ 
+@@ -3743,7 +3735,7 @@ thumb_loop:
+                 u32 newpc = reg[REG_LR] + (offset * 2);
+                 reg[REG_LR] = newlr;
+                 reg[REG_PC] = newpc;
+-                cycles_remaining -= ws_cyc_nseq[newpc >> 24][0];
++                cycles_remaining -= ws_cyc_nseq[(newpc >> 24) & 0x0F][0];
+                 break;
+              }
+        }
+@@ -3871,7 +3863,9 @@ void init_cpu(void)
    if (selected_boot_mode == boot_bios)
    {
      u8 *rom0 = memory_map_read[0x8000000 / (32 * 1024)];
@@ -50,8 +159,20 @@ index ebc86e3..8126387 100644
        force_game_boot = true;
  
    }
+diff --git a/cpu.h b/cpu.h
+index dc01aeb..1fc6902 100644
+--- a/cpu.h
++++ b/cpu.h
+@@ -162,6 +162,7 @@ extern u8* ram_translation_cache;
+ #elif defined(GPSP_RV32_JIT)
+ #include "riscv/rv32_code_arena.h"
+ bool rv32_ram_tags_alloc(void);
++bool rv32_tables_reserve(void);
+ void rv32_ram_tags_free(void);
+ void rv32_tables_free(void);
+ #elif defined(_3DS)
 diff --git a/cpu_threaded.c b/cpu_threaded.c
-index 0e5e340..53402d3 100644
+index 0e5e340..2603b62 100644
 --- a/cpu_threaded.c
 +++ b/cpu_threaded.c
 @@ -801,9 +801,7 @@ static u32 rv32_translations;
@@ -65,10 +186,180 @@ index 0e5e340..53402d3 100644
  }
  #define rv32_lookup_translate_begin() \
    u32 lookup_translate_start = rv32_cycle_count()
+@@ -3713,33 +3711,32 @@ static u8 *rv32_rom_entry_find_lookup(u32 key)
+   return rv32_rom_at(RV32_ROM_ENTRY_OFFSET(entry->offset));
+ }
+ 
+-static bool rv32_rom_entry_grow(void)
+-{
+-  u32 capacity = rv32_rom_entry_capacity ? rv32_rom_entry_capacity * 2 : 1024;
+-  rv32_entry_type *entries = (rv32_entry_type *)calloc(capacity,
+-      sizeof(*entries));
+-  if (!entries)
+-  {
+-#if defined(GPSP_BENCHMARK_JIT_CODE_BYTES)
+-    rv32_overlap_byte_stats.alias_alloc_failures++;
++/* Moybyte: the two tables a game's ROM code fills are taken whole before its
++   cartridge takes what memory is left (port/gba.c). A table grown in play was
++   refused where the cartridge had left no room, and the game was interpreted
++   from then on. The regions are as many as a full ROM code cache holds, at 105
++   bytes of code each, the densest seen; the entries fill at some 1.5 MB of
++   code, and an address past them is looked up the core's longer way. */
++#ifndef GPSP_RV32_ROM_ENTRIES
++#define GPSP_RV32_ROM_ENTRIES (64 * 1024)
++#endif
++#ifndef GPSP_RV32_MIXED_REGIONS
++#define GPSP_RV32_MIXED_REGIONS (20 * 1024)
+ #endif
+-    return false;
+-  }
+ 
+-  for (u32 i = 0; i < rv32_rom_entry_capacity; i++)
+-  {
+-    rv32_entry_type old = rv32_rom_entries[i];
+-    if (!old.key)
+-      continue;
+-    u32 slot = rv32_entry_slot(old.key, capacity);
+-    while (entries[slot].key)
+-      slot = (slot + 1) & (capacity - 1);
+-    entries[slot] = old;
+-  }
+-  free(rv32_rom_entries);
+-  rv32_rom_entries = entries;
+-  rv32_rom_entry_capacity = capacity;
+-  return true;
++bool rv32_tables_reserve(void)
++{
++  if (!rv32_rom_entries)
++    rv32_rom_entries = (rv32_entry_type *)calloc(GPSP_RV32_ROM_ENTRIES,
++        sizeof(*rv32_rom_entries));
++  if (!rv32_mixed_regions)
++    rv32_mixed_regions = (rv32_mixed_region_type *)malloc(
++        GPSP_RV32_MIXED_REGIONS * sizeof(*rv32_mixed_regions));
++  if (!rv32_rom_entries || !rv32_mixed_regions)
++    return false;
++  rv32_rom_entry_capacity = GPSP_RV32_ROM_ENTRIES;
++  rv32_mixed_region_capacity = GPSP_RV32_MIXED_REGIONS;
++  return rv32_ram_tags_alloc();
+ }
+ 
+ /* Keeps an existing entry, except that a plain entry replaces a side
+@@ -3766,11 +3763,7 @@ static bool rv32_rom_entry_put(u32 key, u32 value, bool side,
+     return false;
+ 
+   if (rv32_rom_entry_count * 4 >= rv32_rom_entry_capacity * 3)
+-  {
+-    if (!rv32_rom_entry_grow())
+-      return false;
+-    entry = rv32_rom_entry_probe(key);
+-  }
++    return false;
+ 
+   entry->key = key;
+   entry->offset = value;
+@@ -3977,23 +3970,9 @@ static bool rv32_mixed_region_prepare(u32 start, s32 count,
+   return true;
+ }
+ 
+-static bool rv32_mixed_region_reserve(unsigned additional)
++static bool rv32_mixed_region_fits(unsigned additional)
+ {
+-  u32 needed = rv32_mixed_region_count + additional;
+-  if (needed <= rv32_mixed_region_capacity)
+-    return true;
+-  u32 capacity = rv32_mixed_region_capacity ?
+-      rv32_mixed_region_capacity * 2 : 16;
+-  while (capacity < needed)
+-    capacity *= 2;
+-  rv32_mixed_region_type *regions =
+-      (rv32_mixed_region_type *)realloc(rv32_mixed_regions,
+-          capacity * sizeof(*regions));
+-  if (!regions)
+-    return false;
+-  rv32_mixed_regions = regions;
+-  rv32_mixed_region_capacity = capacity;
+-  return true;
++  return rv32_mixed_region_count + additional <= rv32_mixed_region_capacity;
+ }
+ 
+ static void rv32_rom_entry_clear(void)
+@@ -5490,9 +5469,15 @@ static bool rv32_record_rom_entries(u32 start, s32 count, bool thumb,
+   {
+     if (!rv32_mixed_region_prepare(start, count, block_data,
+             side_prefix, side_remaining, side_prefix_cost,
+-            side_total_cost, rv32_thumb_mixed_pending, &mixed_count) ||
+-        !rv32_mixed_region_reserve(mixed_count) ||
+-        (mixed_count && rv32_mixed_region_count &&
++            side_total_cost, rv32_thumb_mixed_pending, &mixed_count))
++      return false;
++    /* Moybyte: a full table is a full cache, flushed and filled again. */
++    if (!rv32_mixed_region_fits(mixed_count))
++    {
++      translation_failure = TRANSLATION_FAILURE_RETRY;
++      return false;
++    }
++    if ((mixed_count && rv32_mixed_region_count &&
+          rv32_mixed_region_body(
+              &rv32_mixed_regions[rv32_mixed_region_count - 1]) >=
+          rv32_mixed_region_body(&rv32_thumb_mixed_pending[0])))
+@@ -6315,7 +6300,8 @@ bool translate_block_arm(u32 pc, bool ram_region)
+             false, NULL, NULL, NULL, NULL, NULL, NULL,
+             rv32_arm_entry_filter))
+     {
+-      translation_failure = TRANSLATION_FAILURE_LOOKUP;
++      if (translation_failure == TRANSLATION_FAILURE_NONE)
++        translation_failure = TRANSLATION_FAILURE_LOOKUP;
+       return false;
+     }
+ #endif
+@@ -6984,7 +6970,8 @@ bool translate_block_thumb(u32 pc, bool ram_region)
+             rv32_thumb_side_prefix_cost,
+             rv32_thumb_side_total_cost, NULL))
+     {
+-      translation_failure = TRANSLATION_FAILURE_LOOKUP;
++      if (translation_failure == TRANSLATION_FAILURE_NONE)
++        translation_failure = TRANSLATION_FAILURE_LOOKUP;
+       return false;
+     }
+ #endif
+@@ -8192,23 +8179,5 @@ void gpsp_jit_translation_stats(uint32_t *blocks, uint32_t *cycles)
+ 
+ void gpsp_jit_upkeep(void)
+ {
+-#if defined(GPSP_RV32_JIT)
+-  /* Calls to skip after a failed allocation, about ten seconds. */
+-  enum { RV32_UPKEEP_RETRY_CALLS = 600 };
+-  /* Room kept below the 3/4 load limit, about 1,200 Thumb blocks; one
+-     translation burst seldom fills it, so it rarely has to rehash. */
+-  enum { RV32_ROM_ENTRY_HEADROOM = 16384 };
+-  static u32 retry_wait;
+-
+-  if (retry_wait)
+-  {
+-    retry_wait--;
+-    return;
+-  }
+-  if (rv32_rom_entry_capacity &&
+-      rv32_rom_entry_count + RV32_ROM_ENTRY_HEADROOM >=
+-          rv32_rom_entry_capacity / 4 * 3 &&
+-      !rv32_rom_entry_grow())
+-    retry_wait = RV32_UPKEEP_RETRY_CALLS;
+-#endif
++  /* Moybyte: no table grows (rv32_tables_reserve). */
+ }
 diff --git a/gba_memory.c b/gba_memory.c
-index 924e300..b913879 100644
+index 924e300..cdd5320 100644
 --- a/gba_memory.c
 +++ b/gba_memory.c
+@@ -399,7 +399,7 @@ const u32 def_seq_cycles[16][2] =
+ };
+ 
+ 
+-u8 bios_rom[1024 * 16];
++u8 bios_rom[1024 * 32];
+ 
+ // Up to 128kb, store SRAM, flash ROM, or EEPROM here.
+ u8 gamepak_backup[1024 * 128];
 @@ -453,9 +453,7 @@ static u32 rom_page_seen[1024 / 32];
  
  static inline u32 rom_page_cycle_count(void)
@@ -145,6 +436,50 @@ index 924e300..b913879 100644
    if (dmach->source_direction < 3)
    {
      int dst_stride = dma_stride[dmach->dest_direction];
+diff --git a/gba_memory.h b/gba_memory.h
+index 1582be5..a9ae822 100644
+--- a/gba_memory.h
++++ b/gba_memory.h
+@@ -361,7 +361,7 @@ extern u32 palette_ram_expanded[512];
+ #endif
+ extern u16 io_registers[512];
+ extern u8 vram[1024 * 96];
+-extern u8 bios_rom[1024 * 16];
++extern u8 bios_rom[1024 * 32];     // Moybyte: the page a fetch reads it by, half of it empty
+ // Double buffer used for SMC detection
+ extern u8 ewram[1024 * 256 * 2];
+ extern u8 iwram[1024 * 32 * 2];
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 83aac1c..11d32ce 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -1532,7 +1532,7 @@ bool retro_load_game(const struct retro_game_info* info)
+ 
+    if (!bios_loaded) {
+      /* Load the built-in BIOS */
+-     memcpy(bios_rom, open_gba_bios_rom, sizeof(bios_rom));
++     memcpy(bios_rom, open_gba_bios_rom, sizeof(open_gba_bios_rom));
+    }
+ 
+    memset(gamepak_backup, 0xff, sizeof(gamepak_backup));
+@@ -1545,7 +1545,7 @@ bool retro_load_game(const struct retro_game_info* info)
+    if (selected_bios != builtin_bios && gamepak_header_nonstandard)
+    {
+       show_warning_message("Non-standard ROM header detected, using built-in BIOS", 2500);
+-      memcpy(bios_rom, open_gba_bios_rom, sizeof(bios_rom));
++      memcpy(bios_rom, open_gba_bios_rom, sizeof(open_gba_bios_rom));
+    }
+ 
+    extern bool require_m1_hle_bios;
+@@ -1553,7 +1553,7 @@ bool retro_load_game(const struct retro_game_info* info)
+    if (selected_bios != builtin_bios && require_m1_hle_bios)
+    {
+       show_warning_message("Pokemon ROM Hack (M1) detected, forcing built-in BIOS", 2500);
+-      memcpy(bios_rom, open_gba_bios_rom, sizeof(bios_rom));
++      memcpy(bios_rom, open_gba_bios_rom, sizeof(open_gba_bios_rom));
+    }
+ 
+ #if defined(GPSP_RV32_JIT)
 diff --git a/riscv/rv32_arm_io.S b/riscv/rv32_arm_io.S
 index 3bd789d..7ccfd55 100644
 --- a/riscv/rv32_arm_io.S
@@ -350,7 +685,7 @@ index a6dbab3..d2d0ae2 100644
        !emit_constant(code, RV_TMP0, 0x8000 - decoded->count * 4 + 1))
      return false;
 diff --git a/riscv/rv32_block_runtime.cc b/riscv/rv32_block_runtime.cc
-index 669e553..d3f5551 100644
+index 669e553..1c2744d 100644
 --- a/riscv/rv32_block_runtime.cc
 +++ b/riscv/rv32_block_runtime.cc
 @@ -210,9 +210,7 @@ static void reset_jit_detail(void)
@@ -364,6 +699,15 @@ index 669e553..d3f5551 100644
  }
  
  static inline uint32_t rv32_cycles_since(uint32_t start)
+@@ -494,7 +492,7 @@ extern "C" bool gpsp_rv32_block_init(void)
+   gpsp_rv32_rom_arena.max = ROM_TRANSLATION_CACHE_SIZE / GPSP_RV32_CHUNK_BYTES;
+   gpsp_rv32_ram_arena.max = RAM_TRANSLATION_CACHE_SIZE / GPSP_RV32_CHUNK_BYTES;
+   if (!gpsp_rv32_arena_grow(&gpsp_rv32_rom_arena) ||
+-      !gpsp_rv32_arena_grow(&gpsp_rv32_ram_arena) || !rv32_ram_tags_alloc())
++      !gpsp_rv32_arena_grow(&gpsp_rv32_ram_arena) || !rv32_tables_reserve())
+   {
+     gpsp_rv32_log(GPSP_RV32_LOG_WARN, TAG,
+         "executable block cache allocation unavailable");
 diff --git a/riscv/rv32_thumb_ram_helper.S b/riscv/rv32_thumb_ram_helper.S
 index ea79153..44dea5c 100644
 --- a/riscv/rv32_thumb_ram_helper.S

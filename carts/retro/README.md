@@ -24,8 +24,9 @@ A game's battery memory, or its memory card, is kept in the cart's own
 on the pause card, Choose another game, goes back to the list. Two consoles
 play a two-player game together over the network (Multiplayer in the list).
 
-It needs a console with API level 19: a game's own row on the pause card, a
-frame the console scales, and a match's check are its newest calls.
+It needs a console with API level 20: a game's own row on the pause card, a
+frame the console scales, a match's check, and the memory each system states
+for its start are the newest it uses.
 
 **Licences.** Each module is a program of its own under its own licence:
 [NOTICE](NOTICE) says whose each part is, and

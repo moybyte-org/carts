@@ -36,7 +36,7 @@ MOYBYTE_LICENCES = (("MIT (Moybyte)", MOYBYTE_FILES, ()),)
 
 # The tree of upstream/ in the source bundle: every "path sha256", sorted, one
 # per line.
-SOURCES_SHA256 = "ebde209cde8408d9f09340ddc9a273a5c560a9f226025ffe5cd138d39b9623e7"
+SOURCES_SHA256 = "09214a15e34f3c264bbe79ee9e05f5ad5db63e59d3c41ecee8c3e7491c4e989f"
 
 # Binaryen's wasm-opt, whose Asyncify four of the wasm modules go through.
 BINARYEN = ("https://github.com/WebAssembly/binaryen/releases/download/version_132/"

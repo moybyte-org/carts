@@ -108,7 +108,7 @@ RUNTIMES = ("lua", "python", "wasm", "theme")
 # The moy-spec format levels a cart may name (SPEC.md 13): the lowest console
 # level it runs on. Level 2 is touch(i, out); a compiled cart that imports
 # touch names it, since a level-1 console's touch(out) cannot link it.
-FORMATS = ("moy-1", "moy-2")
+FORMATS = ("moy-1", "moy-2", "moy-3", "moy-4")
 # The carts whose folder as committed, cart.json aside, is their zip: a theme
 # package and a Lua cart. Nothing in them is compiled, so they name no chip and
 # plan no memory, and the zip is their source.
@@ -476,6 +476,17 @@ def check_manifest(cart_id, manifest, rep):
             rep.error("%s: memory is required, in 64 KiB pages (1..%d)" % (where, MAX_PAGES))
         if "sources" in manifest:
             rep.error("%s: a wasm cart has no sources" % where)
+    native = manifest.get("moybyte", {}).get("native") if isinstance(
+        manifest.get("moybyte"), dict) else None
+    if native is not None:
+        if runtime != "wasm":
+            rep.error("%s: moybyte.native names a compiled cart's native modules; a %s cart "
+                      "has none" % (where, runtime))
+        elif not isinstance(native, list) or not native or not set(native) <= set(CHIPS) \
+                or len(set(native)) != len(native):
+            rep.error("%s: moybyte.native must list chips of %s, each once"
+                      % (where, ", ".join(CHIPS)))
+    check_modules(manifest, where, rep)
     kind = manifest.get("moybyte", {}).get("type") if isinstance(
         manifest.get("moybyte"), dict) else None
     api = manifest.get("moybyte", {}).get("api") if isinstance(
@@ -498,6 +509,34 @@ def check_manifest(cart_id, manifest, rep):
             rep.error("%s: main must name a .lua in the cart's folder" % where)
         if "memory" in manifest:
             rep.error("%s: a Lua cart plans no memory" % where)
+
+
+def check_modules(manifest, where, rep):
+    """A compiled cart's other modules, "moybyte": {"modules": {stem: {...}}}:
+    each a program of its own (<stem>.wasm, and <stem>.<chip>.elf for each
+    chip its "native" lists) the console runs for the file types it names,
+    all of them in the cart's "handles"."""
+    ven = manifest.get("moybyte")
+    mods = ven.get("modules") if isinstance(ven, dict) else None
+    if mods is None:
+        return
+    if manifest.get("runtime") != "wasm" or not isinstance(mods, dict) or not mods:
+        rep.error("%s: moybyte.modules names a compiled cart's modules" % where)
+        return
+    for stem, mod in sorted(mods.items()):
+        mw = "%s: module %s" % (where, stem)
+        if not plain_name(stem) or "." in stem or stem == "main" or not isinstance(mod, dict):
+            rep.error("%s: not a module's name and its object" % mw)
+            continue
+        types, native = mod.get("types"), mod.get("native", [])
+        if not isinstance(types, list) or not types \
+                or not set(types) <= set(ven.get("handles") or ()):
+            rep.error("%s: types must list what it opens, each in moybyte.handles" % mw)
+        if not isinstance(native, list) or not set(native) <= set(CHIPS) \
+                or len(set(native)) != len(native):
+            rep.error("%s: native must list chips of %s, each once" % (mw, ", ".join(CHIPS)))
+        if not (is_int(mod.get("memory"), 1) and mod["memory"] <= MAX_PAGES):
+            rep.error("%s: memory is required, in 64 KiB pages (1..%d)" % (mw, MAX_PAGES))
 
 
 def check_lua(folder, cart_id, meta, manifest, rep):
@@ -676,6 +715,35 @@ def same_file(ref, cart_id, rel, where, rep):
         rep.error("%s: carts/%s/%s changed; run scripts/make_index.py" % (where, cart_id, rel))
 
 
+def native_modules(manifest, meta, build, where, rep):
+    """The native modules a compiled cart's zip holds: one a chip its
+    manifest names in "moybyte": {"native": [...]}, each among cart.json's
+    chips, by the name its build recorded (moybyte's tools/elf_cart.py's
+    module_name, main.<chip>.elf), and the same for each of its other modules
+    (check_modules; recorded as <stem>.<chip>), whose <stem>.wasm the zip
+    holds too. A recorded module the manifest does not name is an error."""
+    ven = manifest.get("moybyte") if isinstance(manifest.get("moybyte"), dict) else {}
+    mods = ven.get("modules") or {}
+    named = {chip: ("main", chip) for chip in ven.get("native") or ()}
+    named.update(("%s.%s" % (stem, chip), (stem, chip)) for stem in sorted(mods)
+                 for chip in mods[stem].get("native") or ())
+    built = build.get("native") or {}
+    out = [stem + ".wasm" for stem in sorted(mods)]
+    for key, (stem, chip) in named.items():
+        name = built.get(key, {}).get("name")
+        if chip not in meta.get("chips", []):
+            rep.error("%s: the manifest names a native module for %s, which the cart's "
+                      "chips do not" % (where, chip))
+        elif name != "%s.%s.elf" % (stem, chip):
+            rep.error("%s: no native module recorded for %s (%s.%s.elf)" % (where, key, stem, chip))
+        else:
+            out.append(name)
+    for chip in sorted(set(built) - set(named)):
+        rep.error("%s: the build recorded a native module for %s, which the manifest does "
+                  "not name" % (where, chip))
+    return out
+
+
 def check_carts(index, rep):
     entries = {c.get("id"): c for c in index.get("carts", []) if isinstance(c, dict)}
     dirs = sorted(d for d in os.listdir(CARTS) if os.path.isdir(os.path.join(CARTS, d)))
@@ -791,6 +859,7 @@ def check_carts(index, rep):
                                  % (aw, chip))
                         continue
                     want.append(name)
+                want += native_modules(manifest, meta, entry.get("build", {}), aw, rep)
             for fn in want:
                 if fn not in files:
                     rep.error("%s: %s is missing" % (aw, fn))
@@ -842,16 +911,27 @@ def check_carts(index, rep):
 # the identifier itself, and words of that licence's text (compared with every
 # run of white space as one space). A licence this table does not know is an
 # error until its words are added: the check never passes a cart by default.
+# A cart whose parts are programs under licences of their own says them joined
+# by AND, and each is held to its words and its text.
 LICENCE_WORDS = {
     "MIT": ("Permission is hereby granted, free of charge, to any person obtaining a copy",
             'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND'),
     "GPL-2.0-or-later": ("or (at your option) any later version",),
+    "GPL-2.0-only": ("GNU General Public License, version 2",),
+    "GPL-3.0-or-later": ("GNU General Public License, version 3",),
+    "AGPL-3.0-only": ("GNU Affero General Public License, version 3",),
     "OFL-1.1": ("SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS"),
 }
 # The full text a licence needs somewhere in the cart's folder, by its own words.
 LICENCE_TEXTS = {
     "GPL-2.0-or-later": ("GNU GENERAL PUBLIC LICENSE", "Version 2, June 1991",
                          "TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION"),
+    "GPL-2.0-only": ("GNU GENERAL PUBLIC LICENSE", "Version 2, June 1991",
+                     "TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION"),
+    "GPL-3.0-or-later": ("GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007",
+                         "15. Disclaimer of Warranty.", "17. Interpretation of Sections"),
+    "AGPL-3.0-only": ("GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007",
+                      "13. Remote Network Interaction", "17. Interpretation of Sections"),
     "OFL-1.1": ("SIL OPEN FONT LICENSE Version 1.1", "PERMISSION & CONDITIONS", "TERMINATION",
                 "DISCLAIMER"),
 }
@@ -946,22 +1026,24 @@ def check_licences(root, index, rep):
             rep.error("%s: its licence file %s is missing" % (where, rel))
             continue
         text = _words(files[rel])
-        if not _names(text, spdx):
-            rep.error("%s/%s does not name %s, the licence cart.json gives"
-                      % (where, rel, spdx))
-        words = LICENCE_WORDS.get(spdx)
-        if words is None:
-            rep.error("%s: validate.py does not know the words of %s; add them to "
-                      "LICENCE_WORDS (and its full text's to LICENCE_TEXTS)" % (where, spdx))
-        else:
-            for w in words:
-                if " ".join(w.split()) not in text:
-                    rep.error("%s/%s is not %s's licence: it lacks %r" % (where, rel, spdx, w))
-        need_text = LICENCE_TEXTS.get(spdx)
-        if need_text and not any(all(" ".join(w.split()) in _words(b) for w in need_text)
-                                 for b in files.values()):
-            rep.error("%s: %s needs its full text in the cart's folder, and none of its "
-                      "files is that text" % (where, spdx))
+        for one in spdx.split(" AND "):
+            if not _names(text, one):
+                rep.error("%s/%s does not name %s, the licence cart.json gives"
+                          % (where, rel, one))
+            words = LICENCE_WORDS.get(one)
+            if words is None:
+                rep.error("%s: validate.py does not know the words of %s; add them to "
+                          "LICENCE_WORDS (and its full text's to LICENCE_TEXTS)" % (where, one))
+            else:
+                for w in words:
+                    if " ".join(w.split()) not in text:
+                        rep.error("%s/%s is not %s's licence: it lacks %r"
+                                  % (where, rel, one, w))
+            need_text = LICENCE_TEXTS.get(one)
+            if need_text and not any(all(" ".join(w.split()) in _words(b) for w in need_text)
+                                     for b in files.values()):
+                rep.error("%s: %s needs its full text in the cart's folder, and none of its "
+                          "files is that text" % (where, one))
         entry = entries.get(cid)
         if entry is not None:
             got = entry.get("licence") if isinstance(entry.get("licence"), dict) else {}

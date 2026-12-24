@@ -1,0 +1,174 @@
+{
+  "format": "moy-4",
+  "title": "Retro",
+  "id": "retro",
+  "runtime": "wasm",
+  "main": "main.wasm",
+  "memory": 4,
+  "canvas": "320x240",
+  "fps": "free",
+  "input": [
+    "buttons"
+  ],
+  "extensions": [
+    "moybyte.app"
+  ],
+  "writable": [
+    "saves/"
+  ],
+  "description": "Plays your own game files from the Roms folder: Game Boy, Game Boy Color, NES, Master System, Game Gear and PC Engine, and on an ESP32-P4 also Super Nintendo, Mega Drive, Game Boy Advance and PlayStation (experimental). Comes with no games.",
+  "moybyte": {
+    "type": "game",
+    "native": [
+      "esp32s3",
+      "esp32p4"
+    ],
+    "permissions": [
+      "files:roms",
+      "multiplayer"
+    ],
+    "handles": [
+      "application/x-gameboy-rom",
+      "application/x-gameboy-color-rom",
+      "application/x-nes-rom",
+      "application/x-snes-rom",
+      "application/x-sms-rom",
+      "application/x-gamegear-rom",
+      "application/x-pc-engine-rom",
+      "application/x-gba-rom",
+      "application/x-genesis-rom",
+      "application/x-cue",
+      "application/x-iso9660-image",
+      "application/x-psp-eboot"
+    ],
+    "modules": {
+      "gbc": {
+        "types": [
+          "application/x-gameboy-rom",
+          "application/x-gameboy-color-rom"
+        ],
+        "native": [
+          "esp32s3",
+          "esp32p4"
+        ],
+        "memory": 32,
+        "match": "adaa5511",
+        "heap": [
+          1700,
+          712,
+          8192,
+          64
+        ]
+      },
+      "nes": {
+        "types": [
+          "application/x-nes-rom"
+        ],
+        "native": [
+          "esp32s3",
+          "esp32p4"
+        ],
+        "memory": 40,
+        "match": "e614d06d"
+      },
+      "sms": {
+        "types": [
+          "application/x-sms-rom",
+          "application/x-gamegear-rom"
+        ],
+        "native": [
+          "esp32s3",
+          "esp32p4"
+        ],
+        "memory": 32,
+        "match": "8d420a94"
+      },
+      "pce": {
+        "types": [
+          "application/x-pc-engine-rom"
+        ],
+        "native": [
+          "esp32s3",
+          "esp32p4"
+        ],
+        "memory": 40,
+        "match": "e7c6d6a7"
+      },
+      "gba": {
+        "types": [
+          "application/x-gba-rom"
+        ],
+        "native": [
+          "esp32p4"
+        ],
+        "memory": 160,
+        "wasm": "browser",
+        "match": "9f3f9fd7",
+        "heap": [
+          7900,
+          4160,
+          8192,
+          1024
+        ]
+      },
+      "gen": {
+        "types": [
+          "application/x-genesis-rom"
+        ],
+        "native": [
+          "esp32p4"
+        ],
+        "memory": 128,
+        "wasm": "browser",
+        "match": "2f5978f3",
+        "heap": [
+          2100,
+          4160,
+          8192
+        ]
+      },
+      "ps1": {
+        "types": [
+          "application/x-cue",
+          "application/x-iso9660-image",
+          "application/x-psp-eboot"
+        ],
+        "native": [
+          "esp32p4"
+        ],
+        "memory": 128,
+        "wasm": "browser",
+        "match": "c5bf7197",
+        "heap": [
+          14000,
+          2176
+        ]
+      },
+      "snes": {
+        "types": [
+          "application/x-snes-rom"
+        ],
+        "native": [
+          "esp32p4"
+        ],
+        "memory": 192,
+        "wasm": "browser",
+        "match": "187c031f",
+        "heap": [
+          3000,
+          4160,
+          8192
+        ]
+      }
+    },
+    "api": 19
+  },
+  "buttons": [
+    "x",
+    "y",
+    "l",
+    "r",
+    "select",
+    "start"
+  ]
+}

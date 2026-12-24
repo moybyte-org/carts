@@ -1,0 +1,367 @@
+diff --git a/components/retro-go/rg_display.c b/components/retro-go/rg_display.c
+index d1b6eac..f051e47 100644
+--- a/components/retro-go/rg_display.c
++++ b/components/retro-go/rg_display.c
+@@ -512,7 +512,7 @@ void rg_display_submit(const rg_surface_t *update, uint32_t flags)
+ bool rg_display_sync(bool block)
+ {
+     while (block && rg_task_messages_waiting(display_task_queue))
+-        continue; // We should probably yield?
++        rg_task_yield();
+     return !rg_task_messages_waiting(display_task_queue);
+ }
+ 
+diff --git a/components/retro-go/rg_system.c b/components/retro-go/rg_system.c
+index 9f077a6..9730332 100644
+--- a/components/retro-go/rg_system.c
++++ b/components/retro-go/rg_system.c
+@@ -58,7 +58,7 @@ struct rg_task_s
+     TaskHandle_t handle;
+ #else
+     rg_task_msg_t msg;
+-    int msgWaiting;
++    volatile int msgWaiting;
+     SDL_threadID handle;
+ #endif
+     char name[16];
+@@ -634,7 +634,7 @@ bool rg_task_send(rg_task_t *task, const rg_task_msg_t *msg)
+     return xQueueSend(task->queue, msg, portMAX_DELAY) == pdTRUE;
+ #elif defined(RG_TARGET_SDL2)
+     while (task->msgWaiting > 0)
+-        continue;
++        SDL_Delay(1);
+     task->msg = *msg;
+     task->msgWaiting = 1;
+     return true;
+@@ -652,8 +652,9 @@ bool rg_task_peek(rg_task_msg_t *out)
+     success = xQueuePeek(task->queue, out, portMAX_DELAY) == pdTRUE;
+ #elif defined(RG_TARGET_SDL2)
+     while (task->msgWaiting < 1)
+-        continue;
++        SDL_Delay(1);
+     *out = task->msg;
++    success = true;
+ #endif
+     // task->blocked = false;
+     return success;
+@@ -670,9 +671,10 @@ bool rg_task_receive(rg_task_msg_t *out)
+     success = xQueueReceive(task->queue, out, portMAX_DELAY) == pdTRUE;
+ #elif defined(RG_TARGET_SDL2)
+     while (task->msgWaiting < 1)
+-        continue;
++        SDL_Delay(1);
+     *out = task->msg;
+     task->msgWaiting = 0;
++    success = true;
+ #endif
+     // task->blocked = false;
+     return success;
+diff --git a/retro-core/components/gnuboy/gnuboy.c b/retro-core/components/gnuboy/gnuboy.c
+index 5e9bc73..a21c479 100644
+--- a/retro-core/components/gnuboy/gnuboy.c
++++ b/retro-core/components/gnuboy/gnuboy.c
+@@ -174,21 +174,82 @@ int gnuboy_load_bios_file(const char *file)
+ }
+ 
+ 
++// Whether the heap gives a bank and keeps BANK_ROOM free. In wasm the heap
++// is the module's fixed memory, which the preload leaves that much of for
++// the banks a game asks for later. On a chip it is the console's own, whose
++// radio and whose screens over the game take theirs from what a game
++// leaves: a bank past the room takes another bank's place. The room is
++// asked for in ROOM_PARTS pieces, since a heap in use for a while has it
++// but not in one block. A console that says how much of the ROM it made room
++// for (moy_rg.h) is held to that instead, and nothing is asked for: a P4
++// keeps what a running game gives back until the game ends. An S3 gives it
++// back, and what it has free moves while a game plays, so there it is asked.
++#ifdef __wasm__
++#define BANK_ROOM (256 * 1024)
++#define moy_rg_room_try(n) realloc(NULL, n)
++#else
++#define BANK_ROOM (1024 * 1024)
++void *moy_rg_room_try(size_t n);
++#endif
++#define ROOM_PARTS 8
++int moy_rg_opened_kib(void);
++static bool bank_room(void)
++{
++	void *part[ROOM_PARTS + 1];
++	int n = 0;
++
++#if !defined(__wasm__) && !defined(__XTENSA__)
++	int kib = moy_rg_opened_kib();
++	if (kib >= 0)
++	{
++		int held = 0;
++		for (int i = 0; i < cart.romsize; i++)
++			held += cart.rombanks[i] != NULL;
++		return (held + 1) * (BANK_SIZE / 1024) <= kib;
++	}
++#endif
++
++	while (n < ROOM_PARTS && (part[n] = moy_rg_room_try(BANK_ROOM / ROOM_PARTS)))
++		n++;
++	bool room = n == ROOM_PARTS && (part[n] = moy_rg_room_try(BANK_SIZE)) != NULL;
++	if (room)
++		n++;
++	while (n > 0)
++		free(part[--n]);
++	return room;
++}
++
+ void gnuboy_load_bank(int bank)
+ {
+ 	const size_t OFFSET = bank * BANK_SIZE;
+ 
++#ifdef __wasm__
+ 	if (!cart.rombanks[bank])
++#else
++	if (!cart.rombanks[bank] && (bank < 2 || bank_room()))
++#endif
+ 		cart.rombanks[bank] = malloc(BANK_SIZE);
+ 
+ 	if (!cart.romFile)
+ 		return;
+ 
+ 	MESSAGE_INFO("loading bank %d.\n", bank);
++	if (!cart.rombanks[bank])
++	{
++		// No bank to take the place of: the loop below would not end.
++		int held = 0;
++		for (int i = 1; i < cart.romsize; i++)
++			held += i != bank && cart.rombanks[i] != NULL;
++		if (!held)
++		{
++			MESSAGE_ERROR("No memory for ROM bank %d\n", bank);
++			abort();
++		}
++	}
+ 	while (!cart.rombanks[bank])
+ 	{
+-		int i = rand() & 0xFF;
+-		if (cart.rombanks[i])
++		int i = rand() % cart.romsize;
++		if (i != 0 && i != bank && cart.rombanks[i])
+ 		{
+ 			MESSAGE_INFO("reclaiming bank %d.\n", i);
+ 			cart.rombanks[bank] = cart.rombanks[i];
+@@ -447,6 +508,14 @@ int gnuboy_load_rom_file(const char *file)
+ 	MESSAGE_INFO("Preloading the first %d banks\n", preload);
+ 	for (int i = 0; i < preload; i++)
+ 	{
++		// Stop where the heap would keep less than BANK_ROOM free: a bank
++		// past that would only evict one just read. Banks 0 and 1 are
++		// the ones every game starts in.
++		if (i >= 2 && !bank_room())
++		{
++			MESSAGE_INFO("Preloaded %d banks: the heap is full\n", i);
++			break;
++		}
+ 		gnuboy_load_bank(i);
+ 	}
+ 
+diff --git a/retro-core/components/nofrendo/nes/rom.c b/retro-core/components/nofrendo/nes/rom.c
+index 80d614e..a8b3e98 100644
+--- a/retro-core/components/nofrendo/nes/rom.c
++++ b/retro-core/components/nofrendo/nes/rom.c
+@@ -124,7 +124,8 @@ rom_t *rom_loadmem(uint8 *data, size_t size)
+             rom.mapper_number = entry->mapper;
+          }
+ 
+-         if (entry->mirror != rom.mirroring)
++         // Moybyte: a row that names no mirroring leaves the header's (nes_database.py).
++         if (entry->mirror != MIRROR_HEADER && entry->mirror != rom.mirroring)
+          {
+             MESSAGE_WARN("ROM: mirroring mismatch! (DB: %d, ROM: %d)\n", entry->mirror, rom.mirroring);
+             rom.mirroring = entry->mirror;
+diff --git a/retro-core/components/smsplus/shared.h b/retro-core/components/smsplus/shared.h
+index 499fadd..cd425b4 100644
+--- a/retro-core/components/smsplus/shared.h
++++ b/retro-core/components/smsplus/shared.h
+@@ -3,11 +3,11 @@
+ 
+ typedef unsigned char uint8;
+ typedef unsigned short int uint16;
+-typedef unsigned long int uint32;
++typedef unsigned int uint32;            // Moybyte: 32 bits on a 64-bit host too
+ 
+ typedef signed char int8;
+ typedef signed short int int16;
+-typedef signed long int int32;
++typedef signed int int32;
+ 
+ #include <assert.h>
+ #include <stdio.h>
+diff --git a/retro-core/main/main_gbc.c b/retro-core/main/main_gbc.c
+index c41d282..73d7d7f 100644
+--- a/retro-core/main/main_gbc.c
++++ b/retro-core/main/main_gbc.c
+@@ -3,6 +3,9 @@
+ #include <sys/time.h>
+ #include <gnuboy.h>
+ 
++int moy_rg_draws(void);                 // Moybyte (port/moy_rg.h)
++void moy_rg_core_save(void);
++
+ static int skipFrames = 0;
+ static bool slowFrame = false;
+ 
+@@ -258,7 +261,8 @@ void gbc_main(void)
+     updates[1] = rg_surface_create(GB_WIDTH, GB_HEIGHT, RG_PIXEL_565_BE, MEM_ANY);
+     currentUpdate = updates[0];
+ 
+-    useSystemTime = (bool)rg_settings_get_number(NS_APP, SETTING_SYSTIME, 1);
++    // Moybyte: the cartridge's clock is its save's, not the console's date.
++    useSystemTime = (bool)rg_settings_get_number(NS_APP, SETTING_SYSTIME, 0);
+     loadBIOSFile = (bool)rg_settings_get_number(NS_APP, SETTING_LOADBIOS, 0);
+     autoSaveSRAM = (int)rg_settings_get_number(NS_APP, SETTING_SAVESRAM, 0);
+     sramFile = rg_emu_get_path(RG_PATH_SAVE_SRAM, app->romPath);
+@@ -306,7 +310,7 @@ void gbc_main(void)
+     if (app->bootFlags & RG_BOOT_RESUME)
+         rg_emu_load_state(app->saveSlot);
+     else
+-        gnuboy_load_sram(sramFile);
++        moy_rg_core_save();     // Moybyte: the cartridge's RAM and clock (port/save_core.c)
+ 
+     update_rtc_time();
+ 
+@@ -346,7 +350,8 @@ void gbc_main(void)
+         }
+ 
+         int64_t startTime = rg_system_timer();
+-        bool drawFrame = !skipFrames;
++        // Moybyte: the frame shown is drawn, no other (port/moy_rg.h).
++        bool drawFrame = moy_rg_draws();
+ 
+         video_time = audio_time = 0;
+ 
+diff --git a/retro-core/main/main_nes.c b/retro-core/main/main_nes.c
+index 4ea1c6c..4a58481 100644
+--- a/retro-core/main/main_nes.c
++++ b/retro-core/main/main_nes.c
+@@ -2,6 +2,13 @@
+ 
+ #include <nofrendo.h>
+ 
++int moy_rg_draws(void);                 // Moybyte (port/moy_rg.h)
++void moy_rg_core_save(void);
++
++// Moybyte: the console's player 2 (a second pad, or a match's peer) is the
++// NES's second controller (port/moy_sdl.c).
++int moy_nes_pad2(void);
++
+ static int overscan = true;
+ static int autocrop = 0;
+ static int palette = 0;
+@@ -237,6 +244,7 @@ void nes_main(void)
+     else if (ret < 0)
+         RG_PANIC("Unsupported ROM.");
+ 
++    input_connect(1, NES_JOYPAD);
+     nes->blit_func = blit_screen;
+ 
+     nsfPlayer = nes->cart->type == ROM_TYPE_NSF;
+@@ -245,6 +253,8 @@ void nes_main(void)
+ 
+     build_palette(palette);
+ 
++    moy_rg_core_save();     // Moybyte: the cartridge's RAM (port/save_core.c)
++
+     // This is necessary for successful state restoration
+     // I have not yet investigated why that is...
+     nes_emulate(false);
+@@ -272,7 +282,8 @@ void nes_main(void)
+         }
+ 
+         int64_t startTime = rg_system_timer();
+-        bool drawFrame = !skipFrames && !nsfPlayer;
++        // Moybyte: the frame shown is drawn, no other (port/moy_rg.h).
++        bool drawFrame = moy_rg_draws() && !nsfPlayer;
+         int buttons = 0;
+ 
+         if (joystick & RG_KEY_START)  buttons |= NES_PAD_START;
+@@ -291,6 +302,7 @@ void nes_main(void)
+         }
+ 
+         input_update(0, buttons);
++        input_update(1, moy_nes_pad2());
+         nes_emulate(drawFrame);
+ 
+         // Tick before submitting audio/syncing
+diff --git a/retro-core/main/main_pce.c b/retro-core/main/main_pce.c
+index ccdd737..d1bcded 100644
+--- a/retro-core/main/main_pce.c
++++ b/retro-core/main/main_pce.c
+@@ -9,6 +9,8 @@
+ #include <pce-go.h>
+ #include <psg.h>
+ 
++int moy_rg_draws(void);                 // Moybyte (port/moy_rg.h)
++
+ #undef AUDIO_SAMPLE_RATE
+ #define AUDIO_SAMPLE_RATE 22050
+ 
+@@ -52,6 +54,12 @@ uint8_t *osd_gfx_framebuffer(int width, int height)
+ 
+ void osd_vsync(void)
+ {
++    // Moybyte: a frame's sound, made on the emulator's thread. The sound
++    // task made it as fast as the sink took it, which on an ESP32 is its
++    // I2S and on a cart nothing paces, and read the PSG beside the frame.
++    static rg_audio_sample_t samples[AUDIO_SAMPLE_RATE / 60 + 1];
++    psg_update((int16_t *)samples, AUDIO_SAMPLE_RATE / 60, 0xFF);
++    rg_audio_submit(samples, AUDIO_SAMPLE_RATE / 60);
+     static int64_t lasttime, prevtime;
+ 
+     if (drawFrame)
+@@ -126,6 +134,9 @@ void osd_input_read(uint8_t joypads[8])
+     if (joystick & RG_KEY_START)  buttons |= JOY_RUN;
+     if (joystick & RG_KEY_SELECT) buttons |= JOY_SELECT;
+ 
++    // Moybyte: the frame shown is drawn, no other (port/moy_rg.h).
++    drawFrame = moy_rg_draws();
++
+     joypads[0] = buttons;
+ }
+ 
+@@ -220,7 +231,7 @@ void pce_main(void)
+     free(palette);
+ 
+     emulationPaused = true;
+-    rg_task_create("pce_sound", &audioTask, NULL, 2 * 1024, RG_TASK_PRIORITY_2, 1);
++    (void)audioTask;                    // Moybyte: its sound is osd_vsync's
+ 
+     InitPCE(app->sampleRate, true);
+ 
+diff --git a/retro-core/main/main_sms.c b/retro-core/main/main_sms.c
+index 9382819..205537a 100644
+--- a/retro-core/main/main_sms.c
++++ b/retro-core/main/main_sms.c
+@@ -2,6 +2,9 @@
+ 
+ #include <smsplus.h>
+ 
++int moy_rg_draws(void);                 // Moybyte (port/moy_rg.h)
++void moy_rg_core_save(void);
++
+ static rg_app_t *app;
+ static rg_surface_t *updates[2];
+ static rg_surface_t *currentUpdate;
+@@ -144,6 +147,7 @@ void sms_main(void)
+     bitmap.data = currentUpdate->data;
+ 
+     system_poweron();
++    moy_rg_core_save();     // Moybyte: the cartridge's RAM (port/save_core.c)
+ 
+     updates[0]->offset = bitmap.viewport.x;
+     updates[0]->width = bitmap.viewport.w;
+@@ -168,7 +172,8 @@ void sms_main(void)
+     {
+         const int64_t startTime = rg_system_timer();
+         uint32_t joystick = rg_input_read_gamepad();
+-        bool drawFrame = !skipFrames;
++        // Moybyte: the frame shown is drawn, no other (port/moy_rg.h).
++        bool drawFrame = moy_rg_draws();
+         bool slowFrame = false;
+ 
+         if (joystick & (RG_KEY_MENU|RG_KEY_OPTION))

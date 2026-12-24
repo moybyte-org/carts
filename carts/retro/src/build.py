@@ -61,7 +61,7 @@ PORT_OF = {"sms": (["moy_z80.cpp"], [os.path.join(PORT, "mame"), MAME])}
 GPSP = os.path.join(HERE, ".gpsp")
 GPSP_CORE = ["main.c", "gba_memory.c", "gba_rom_scan.c", "savestate.c", "input.c", "sound.c",
              "cheats.c", "memmap.c", "serial.c", "gbp.c", "rfu.c", "serial_proto.c",
-             "libretro/libretro.c", "gba_cc_lut.c", "video.cc", "cpu.cc", "bios_data.S"] + [
+             "libretro/libretro.c", "gba_cc_lut.c", "video.cc", "cpu.cc"] + [
     "libretro/libretro-common/" + f for f in (
         "compat/compat_posix_string.c", "compat/compat_strl.c", "compat/fopen_utf8.c",
         "encodings/encoding_utf.c", "file/file_path.c", "file/file_path_io.c",
@@ -160,13 +160,13 @@ def port_files(stem, chip):
     else:
         return ["moy_sdl.c", "moy_rg_display.c", "moy_rg_input.c", "moy_rg_system.c",
                 "moy_rg_utils.c", "moy_rg_state.c", "moy_rg_match.c", "moy_rg_save.c", "save_core.c",
-                "main_core.c"] + (WASM if chip == "wasm" else NATIVE) + PORT_OF.get(stem, ([], []))[0]
+                "console_font.c", "main_core.c"] + (WASM if chip == "wasm" else NATIVE) + PORT_OF.get(stem, ([], []))[0]
     return own + (["moy_wasi.c"] if chip == "wasm" else ["moy_files.c", "moy_time.c", "moy_rg_room.c"])
 
 
 def sources(core, chip):
     files = []
-    for pat in ("*.c", "drivers/audio/*.c", "fonts/*.c", "libs/cJSON/*.c",
+    for pat in ("*.c", "drivers/audio/*.c", "libs/cJSON/*.c",
                 "libs/lodepng/*.c", "libs/miniz/*.c"):
         files += sorted(glob.glob(os.path.join(RG, pat)))
     # The port is the SDL2 sink (moy_sdl.c): Retro-Go's paces by the wall clock.
@@ -223,10 +223,10 @@ def flags(core):
 
 
 def bios_c():
-    """gpSP's open BIOS as C, for wasm, whose assembler takes no .incbin of
-    unsized data (bios_data.S on every other target)."""
-    with open(os.path.join(GPSP, "bios", "open_gba_bios.bin"), "rb") as f:
-        data = f.read()
+    """gpSP's open BIOS as C, the 16 KB of a console's: port/gba_bios/bios.bin,
+    which gba_bios.py builds from its source."""
+    with open(os.path.join(PORT, "gba_bios", "bios.bin"), "rb") as f:
+        data = f.read().ljust(16384, b"\0")
     out = os.path.join(HERE, "build", "gba_bios.c")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
@@ -239,11 +239,8 @@ def bios_c():
 
 def gba_sources(chip):
     jit = chip == "esp32p4"
-    core = [f for f in GPSP_CORE if not (chip == "wasm" and f == "bios_data.S")]
-    files = [os.path.join(GPSP, f) for f in core + (GPSP_JIT if jit else [])]
-    if chip == "wasm":
-        files.append(bios_c())
-    else:
+    files = [os.path.join(GPSP, f) for f in GPSP_CORE + (GPSP_JIT if jit else [])] + [bios_c()]
+    if chip != "wasm":
         # The renderer a second time, for the two that draw at once (port/gba.c, THE LINES).
         files.append(os.path.join(GPSP, "video_second.cc"))
     return files + [os.path.join(PORT, f) for f in port_files("gba", chip)]
@@ -301,10 +298,12 @@ def build_gba(chip, out):
     return subprocess.call(cmd, cwd=ROOT) or (chip == "esp32p4" and runs_on_p4(out))
 
 
-# The recompiler's code cache. Upstream's 8 MB is a firmware's with nothing
-# beside it: here the core's own memory (about 9 MB) and the console share the
-# PSRAM, and a cache that fills drops its oldest region.
-PCSX_CODE_KB = 2048
+# The recompiler's code cache, and the size it has where the console is short of
+# memory (port/ps1.c). A cache that fills drops its oldest region, and a 3D
+# game's code that does not fit is translated again in every frame. Upstream's
+# 8 MB is a firmware's with nothing beside it: here the core's own memory (about
+# 9 MB) and the console share the PSRAM.
+PCSX_CODE_KB, PCSX_CODE_LEAST_KB = 4096, 2048
 
 # The RV32 recompiler in the interpreter's interface's place, on the P4; its
 # platform half (rv32rec_esp.c) is port/ps1.c's, over the console's code
@@ -355,7 +354,8 @@ def ps1_defs(chip):
         ["-DPS1_PLAIN"] if "polys" in PLAIN else
         ["-DPCSX_UNAI_FAST_POLYS", "-DPCSX_VRAM_STRIDE=1056", "-DHAVE_bgr555_to_rgb565"] + (
             ["-DPCSX_UNAI_ROWS_ASM"] if chip == "esp32p4" else [])) + (
-        [P4_ISA, P4_OPT, "-DRV32REC", "-DRV32REC_NO_ZB", "-DRV32REC_NO_PIE", "-DPCSX_CPU0_STACK_REGS", "-DRV32REC_CODE_KB=%d" % PCSX_CODE_KB, "-DRV32REC_INSN_ROOM=512", "-DGTE_CTC2_HOOK=rv32rec_gte_ctc2",
+        [P4_ISA, P4_OPT, "-DRV32REC", "-DRV32REC_NO_ZB", "-DRV32REC_NO_PIE", "-DPCSX_CPU0_STACK_REGS", "-DRV32REC_CODE_KB=%d" % PCSX_CODE_KB,
+         "-DRV32REC_CODE_LEAST_KB=%d" % PCSX_CODE_LEAST_KB, "-DRV32REC_INSN_ROOM=512", "-DGTE_CTC2_HOOK=rv32rec_gte_ctc2",
          "-Dstrcasestr=ps1_strcasestr"]
         if chip == "esp32p4" else ["-DDRC_DISABLE"]) + (
         ["-D_WASI_EMULATED_SIGNAL", "-D_WASI_EMULATED_MMAN"] if chip == "wasm" else ["-DUSE_ASYNC_GPU"])

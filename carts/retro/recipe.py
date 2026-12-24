@@ -36,7 +36,7 @@ MOYBYTE_LICENCES = (("MIT (Moybyte)", MOYBYTE_FILES, ()),)
 
 # The tree of upstream/ in the source bundle: every "path sha256", sorted, one
 # per line.
-SOURCES_SHA256 = "b6b2aa315a8085c7b9d77f6028a6c68eb5dd61c64890b84532671f0eadffb623"
+SOURCES_SHA256 = "ebde209cde8408d9f09340ddc9a273a5c560a9f226025ffe5cd138d39b9623e7"
 
 # Binaryen's wasm-opt, whose Asyncify four of the wasm modules go through.
 BINARYEN = ("https://github.com/WebAssembly/binaryen/releases/download/version_132/"
@@ -50,7 +50,6 @@ STEMS = ("library", "gbc", "nes", "pce", "sms", "gba", "gen", "ps1", "snes")
 # licences, what a file it reads is made from, and how.
 MORE = (r"\.src/(COPYING|README\.md)",
         r"\.src/retro-core/components/(gnuboy|nofrendo|smsplus|pce-go)/(COPYING|CREDITS)",
-        r"\.src/components/retro-go/fonts/LICENSE",
         r"\.nestopia/NstDatabase\.xml",
         r"\.gpsp/(COPYING|bios/.*)",
         r"\.gpsp/libretro/libretro-common/file/file_path\.c",

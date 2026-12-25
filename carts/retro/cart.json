@@ -1,0 +1,12 @@
+{
+  "id": "retro",
+  "name": "Retro",
+  "version": 1,
+  "release": "retro-v1",
+  "folder": "retro.moy",
+  "chips": ["esp32s3", "esp32p4"],
+  "licence": {
+    "spdx": "MIT AND GPL-2.0-only AND GPL-3.0-or-later AND AGPL-3.0-only",
+    "file": "NOTICE"
+  }
+}

@@ -46,6 +46,7 @@ page, `https://os.moybyte.com/carts/`, a cart's `source` is its entry there
 | ![ESP 88](carts/esp88/cover.png) | [ESP 88](carts/esp88/) | MIT ([LICENSES.txt](carts/esp88/LICENSES.txt)) | A two-minute neon city film in twelve cuts, played in a loop. Needs about 2.7 MB, so a board that cannot fit it shows a notice. |
 | ![Jet Teapot](carts/teapot/cover.png) | [Jet Teapot](carts/teapot/) | MIT ([LICENSES.txt](carts/teapot/LICENSES.txt)) | The Utah teapot, lit and depth-buffered, with the camera yours. Runs on every console board. |
 | ![Moy Party Pack](carts/partypack/cover.png) | [Moy Party Pack](carts/partypack/) | MIT ([LICENSE.txt](carts/partypack/LICENSE.txt)) | Wireless party games for up to eight players over ESP-NOW: a quiz buzzer with a scoreboard, a quick-draw reaction game and a hurdle sprint, with consoles, browsers and Zeros in Button Mode as the players' buttons. A Lua game. |
+| ![Retro](carts/retro/cover.png) | [Retro](carts/retro/) | MIT, GPL-2.0-only, GPL-3.0-or-later and AGPL-3.0-only, a module each ([NOTICE](carts/retro/NOTICE)) | Plays your own game files from the console's Roms folder: a library, and an emulator for each of ten systems, four of them on an ESP32-P4 and in the browser alone, the PlayStation's experimental. It comes with no games. |
 | | [Moy Mesh](carts/moymesh/) | MIT ([LICENSE.txt](carts/moymesh/LICENSE.txt)) | Text messages on the LoRa radio, on Meshtastic's channels and directly to a node under its key, its service listening through a game; it works with Meshtastic. A Lua app; a console without a LoRa radio does not install it. |
 
 Each picture is the cart's `cover.png`, the one a console's store and shelf
@@ -85,7 +86,14 @@ cart's `recipe.py` (Doom's fetches doomgeneric at a pinned commit and patches
 it; the Jet carts' run Moybyte's `tools/jet_cart.py` at a pinned moybyte
 commit, through `scripts/jet_recipe.py`), compiles a module per chip and packs
 the release: the cart, and its complete source as one archive, which says
-whose each part is. Moybyte keeps a stamped copy of the Jet carts' folders for
+whose each part is. A compiled cart whose manifest names native chips
+(`"moybyte": {"native": [...]}`) carries, beside each chip's AOT module, a
+native module per named chip, `main.<chip>.elf`, compiled from the same C by
+Moybyte's `tools/elf_cart.py` at the same pinned commit with the ESP-IDF
+toolchain release `scripts/build.py` pins; the console picks which runs. A
+cart of several programs (`"modules"`; Retro's) carries each one's
+`<stem>.wasm` and `<stem>.<chip>.elf` the same way, and its recipe builds
+them. Moybyte keeps a stamped copy of the Jet carts' folders for
 its own tests and on-glass guards (its `ports/jet/`); this repository is where
 the carts change.
 

@@ -335,6 +335,8 @@ def index_entry(root, cart_id, built):
         "build": {"commit": built["commit"], "keys": built.get("keys", {}),
                   "modules": built.get("modules", {}), "pins": built.get("pins", {})},
     }
+    if built.get("native"):
+        entry["build"]["native"] = built["native"]
     if built.get("source_asset"):
         entry["source_asset"] = {
             "name": built["source_asset"]["name"],

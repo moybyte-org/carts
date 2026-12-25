@@ -97,6 +97,16 @@ class Licences(unittest.TestCase):
         os.remove(self.path("carts", "doom", "LICENSE"))
         self.assertFails("carts/doom: GPL-2.0-or-later needs its full text")
 
+    def test_a_cart_of_several_programs_needs_every_licence_s_text(self):
+        """Retro's modules are each under a licence of their own, joined by
+        AND: each is named, worded and there in full."""
+        self.edit_json("carts/retro/cart.json", lambda d: d["licence"].update(
+            spdx=d["licence"]["spdx"] + " AND OFL-1.1"))
+        self.assertFails("carts/retro/NOTICE does not name OFL-1.1")
+        os.remove(self.path("carts", "retro", "licenses", "texts.txt"))
+        for one in ("GPL-2.0-only", "GPL-3.0-or-later", "AGPL-3.0-only"):
+            self.assertFails("carts/retro: %s needs its full text" % one)
+
     def test_an_index_that_disagrees_with_the_cart_fails(self):
         index = self.index()
         for cart in index["carts"]:

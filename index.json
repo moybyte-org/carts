@@ -464,6 +464,335 @@
       }
     },
     {
+      "id": "retro",
+      "name": "Retro",
+      "description": "Plays your own game files from the Roms folder: Game Boy, Game Boy Color, NES, Master System, Game Gear and PC Engine, and on an ESP32-P4 also Super Nintendo, Mega Drive, Game Boy Advance and PlayStation (experimental). Comes with no games.",
+      "version": 1,
+      "folder": "retro.moy",
+      "runtime": "wasm",
+      "memory": 4,
+      "chips": [
+        "esp32s3",
+        "esp32p4"
+      ],
+      "moybyte": {
+        "api": 20
+      },
+      "licence": {
+        "spdx": "MIT AND GPL-2.0-only AND GPL-3.0-or-later AND AGPL-3.0-only",
+        "name": "MIT AND GPL-2.0-only AND GPL-3.0-or-later AND AGPL-3.0-only",
+        "url": "carts/retro/NOTICE",
+        "size": 9708,
+        "sha256": "70bfe8a1c87016ecc29a6f76ac99686907ec0c9028473901a2b1184a19f1ee5d"
+      },
+      "cover": {
+        "url": "carts/retro/cover.png",
+        "size": 504,
+        "sha256": "ba59799461b856a5e18230184eef4d1cc25136978c144e25d1f629f6b49f19a7",
+        "w": 128,
+        "h": 128
+      },
+      "source": "https://os.moybyte.com/carts/#retro",
+      "release": "https://os.moybyte.com/releases/carts/retro-v1/retro.moy.zip",
+      "assets": [
+        {
+          "name": "retro.moy.zip",
+          "url": "https://os.moybyte.com/releases/carts/retro-v1/retro.moy.zip",
+          "mirror": "releases/retro-v1/retro.moy.zip",
+          "size": 10057251,
+          "sha256": "aaaa333a34a6fc213bd5919eda288da2737545c3962652a42a1f35ad31e3f894",
+          "files": {
+            "LICENSES.txt": {
+              "sha256": "b4584c20cb5c334d535539a320047b459bf37a6ee985d343c7dbc776c31a276e",
+              "size": 123510
+            },
+            "SOURCE.txt": {
+              "sha256": "5b4164d62df6eee633573b1fd482c0efcfaeae0790b9e5ae3e78cde541c8e59b",
+              "size": 4557
+            },
+            "cover.png": {
+              "sha256": "ba59799461b856a5e18230184eef4d1cc25136978c144e25d1f629f6b49f19a7",
+              "size": 504
+            },
+            "gba.esp32p4.elf": {
+              "sha256": "571463eaff0ad0f1a705a2459b177873fd57a1d01a621cc336032678f077c31a",
+              "size": 803412
+            },
+            "gba.wasm": {
+              "sha256": "3aa389fb71d3bcbd14b07b9691a1b896d0b0b8a56021dbf5dfe14e7d82a070c6",
+              "size": 583289
+            },
+            "gbc.esp32p4.elf": {
+              "sha256": "e8d3042b66e6bd6f9b7d1daac6d291bdfc67f7e0f32faf6cee5018bcd57f9dac",
+              "size": 197476
+            },
+            "gbc.esp32s3.elf": {
+              "sha256": "05a299e65cadef499939d6b5e8f84b7ee6a47242710f6a9e59a2739f46d3089c",
+              "size": 247840
+            },
+            "gbc.wasm": {
+              "sha256": "4efebc04ab6aa95c01cdccfde705e5b50124060c6d21f85c50fd10e48459ec00",
+              "size": 452984
+            },
+            "gen.esp32p4.elf": {
+              "sha256": "9a2f718b864773ebced7fff30cf8264f412b5d42d7d242de52a629edbbb0feac",
+              "size": 635164
+            },
+            "gen.wasm": {
+              "sha256": "1c27ce42da70a37b48a728f988b39250e6a4bca0bfdfbd826d33c1aca6bb220f",
+              "size": 872749
+            },
+            "main.esp32p4.elf": {
+              "sha256": "60c02500308f16850b980e010f17e400c0330b746421e95522ac7d037e498143",
+              "size": 16740
+            },
+            "main.esp32p4.f2.aot": {
+              "sha256": "1c39a3b98887c3c1b4852b1886d479178588a3b2eeb9b2f9aee8231c8e2e8262",
+              "size": 18765
+            },
+            "main.esp32s3.elf": {
+              "sha256": "b42c6d11b413ad5d03d4cf6e50837fb6a421302d8b0ca1811792dcda62539b19",
+              "size": 20208
+            },
+            "main.esp32s3.f2.aot": {
+              "sha256": "edbf3cd314cfa4d5e6f08d2a646d9c9e2f96aa6bd8f1699b3f2e30de4ee08aad",
+              "size": 22545
+            },
+            "main.wasm": {
+              "sha256": "312188bdb8143e6bced53040841358d3a3dc0332d619ebed5a0753b271038929",
+              "size": 13193
+            },
+            "manifest.json": {
+              "sha256": "5748663e5262c8f615e7a693c39e347ea2d7c7eaee93a4c1e88cc2f19bc15658",
+              "size": 3784
+            },
+            "nes.esp32p4.elf": {
+              "sha256": "18d9515bac0c169215f6d8da1d4796cf4a85b3c482d9cb7033a2a65773cd8b21",
+              "size": 261836
+            },
+            "nes.esp32s3.elf": {
+              "sha256": "8c12dd2cb44612aef893d26c72c350b2b88c8f4bd1a8f2a3f42c835f16ee5209",
+              "size": 307044
+            },
+            "nes.wasm": {
+              "sha256": "5a7ce0fa8a1299b182dc2183ed204c55aaed88b90ee2763fa6c22192aa95165f",
+              "size": 541018
+            },
+            "pce.esp32p4.elf": {
+              "sha256": "11da6b25f4a858b05bd01171f4221ced9560b391a35916735dec98f5a8b18ced",
+              "size": 198580
+            },
+            "pce.esp32s3.elf": {
+              "sha256": "b9096604834a2460c7e518bdbd2dd75c3cb97067b93d4b974df9a8bdf95515fd",
+              "size": 243748
+            },
+            "pce.wasm": {
+              "sha256": "436f4cfc3038cd57ba2da329fa73a7e57300aead808cf36561646c9f5d0ead71",
+              "size": 451714
+            },
+            "ps1.esp32p4.elf": {
+              "sha256": "137a898a48d8712c63ec970d9a65a1ca8798ad192926bf7f17ac60a7afe996ad",
+              "size": 967460
+            },
+            "ps1.wasm": {
+              "sha256": "eb58a0c9b92652be8471fed61b8ee0bc7cd7761f31b72c1486bfb2b03b77d3cb",
+              "size": 905202
+            },
+            "sms.esp32p4.elf": {
+              "sha256": "4eac480157e0ec2a54cae0975824293736baac7e611d1b229ab3d1bc4c59b2d4",
+              "size": 269436
+            },
+            "sms.esp32s3.elf": {
+              "sha256": "b6e22db3342a54234a8e83e865dfdb9e263ed1b1a6f1ff20f5ab91c675b23a84",
+              "size": 307756
+            },
+            "sms.wasm": {
+              "sha256": "c1b3b43a68e32721cdc0cfe7439d6fc2dedf27437fd9efad585356b835838b0a",
+              "size": 587501
+            },
+            "snes.esp32p4.elf": {
+              "sha256": "202a540b72d75cfbd587baebe92a838a1959a265d585fbe8bba651ad73c172e3",
+              "size": 464336
+            },
+            "snes.wasm": {
+              "sha256": "bca51cf6d7b1442b3fedf8b9992e3da943313acf676eab379c0497d0eb059ac8",
+              "size": 531356
+            }
+          }
+        }
+      ],
+      "source_asset": {
+        "name": "retro-v1-source.tar.gz",
+        "url": "https://os.moybyte.com/releases/carts/retro-v1/retro-v1-source.tar.gz",
+        "size": 2758264,
+        "sha256": "9debde1f70578376bcadc3c578b94a41fa15b46356191f0a1d8f7f779d4eee1b"
+      },
+      "external": [],
+      "build": {
+        "commit": "c8f9b879e3cae56c8e112419507424bd7836c45c",
+        "keys": {
+          "esp32p4": "format 2\ntarget riscv32\ncpu generic-rv32\nabi ilp32f\nfeatures +m,+a,+f,+c,+fast-unaligned-access\nopt 3\nsize 3\nbounds 1\nstack-bounds 1\nxip 1\n",
+          "esp32s3": "format 2\ntarget xtensa\ncpu esp32s3\nabi -\nfeatures -\nopt 3\nsize 0\nbounds 1\nstack-bounds 1\nxip 1\n"
+        },
+        "modules": {
+          "esp32p4": {
+            "name": "main.esp32p4.f2.aot",
+            "unsigned_sha256": "f248f5eff5699d28bcac4940d36543cb723866cd8b3d7be5d9ba5cd1c90f6b7a",
+            "unsigned_size": 18493
+          },
+          "esp32s3": {
+            "name": "main.esp32s3.f2.aot",
+            "unsigned_sha256": "7dd4f0e00b9afe86e69da4a887e3b5586432d3f9acaacb95ab8f1c20a49c3b12",
+            "unsigned_size": 22273
+          }
+        },
+        "pins": {
+          "binaryen": {
+            "sha256": "195ddc94f9bc89f45abdabb0b9eea86023d727ba90eac8b35b80f2544fc30572",
+            "url": "https://github.com/WebAssembly/binaryen/releases/download/version_132/binaryen-version_132-x86_64-linux.tar.gz"
+          },
+          "clownmdemu": {
+            "commit": "f6af78d392f0068f4fb5ac066a7df0c1fb081e48",
+            "url": "https://github.com/Clownacy/clownmdemu-core/tree/f6af78d392f0068f4fb5ac066a7df0c1fb081e48"
+          },
+          "gpsp": {
+            "commit": "3f112aec2417bc0bf9656f265b29e62516b42fac",
+            "url": "https://github.com/midworld/gpsp/tree/3f112aec2417bc0bf9656f265b29e62516b42fac"
+          },
+          "mame": {
+            "commit": "f67cb62dbcd3f6158e3c9187b1bd8719c8c5a955",
+            "url": "https://github.com/mamedev/mame/tree/f67cb62dbcd3f6158e3c9187b1bd8719c8c5a955"
+          },
+          "moybyte": {
+            "commit": "d5babda0fc31d69d926c13d996d8e1118e3386a9",
+            "note": "the module build path, scripts/build.py's MOYBYTE_FILES and the recipe's (in the source bundle under moybyte/); device/moy_ota.py only checks the signatures",
+            "tree_sha256": "5fb5c45f754560e9a2916c6b02f4e193e8bfbf624b2ae47799f3e63391d3eda0",
+            "url": "https://github.com/moybyte-org/moybyte/tree/d5babda0fc31d69d926c13d996d8e1118e3386a9"
+          },
+          "musashi": {
+            "commit": "313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd",
+            "url": "https://github.com/kstenerud/Musashi/tree/313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd"
+          },
+          "nestopia": {
+            "commit": "7b5c87d8dc3c817211545449683d1fcd897324ca",
+            "url": "https://github.com/0ldsk00l/nestopia/tree/7b5c87d8dc3c817211545449683d1fcd897324ca"
+          },
+          "pcsx-esp32": {
+            "commit": "dd84609b375ce9064125cc8558df673862d76758",
+            "url": "https://github.com/midworld/pcsx-esp32/tree/dd84609b375ce9064125cc8558df673862d76758"
+          },
+          "retro-go": {
+            "commit": "4ced120669750ca7228fd0414211430c1d923166",
+            "url": "https://github.com/ducalex/retro-go/tree/4ced120669750ca7228fd0414211430c1d923166"
+          },
+          "riscv32-esp-elf": {
+            "note": "the ESP-IDF's toolchain, which compiles the native modules (idf_tools.py installs it by this release)",
+            "url": "https://github.com/espressif/crosstool-NG/releases/tag/esp-14.2.0_20260121",
+            "version": "esp-14.2.0_20260121"
+          },
+          "supafaust": {
+            "commit": "642d1d1b6684aa7e306a02a89885f3f5456a5157",
+            "url": "https://github.com/libretro/supafaust/tree/642d1d1b6684aa7e306a02a89885f3f5456a5157"
+          },
+          "wamr-fork": {
+            "commit": "afec0be178b2f5ff20870b4413e12705d75762bf",
+            "note": "the runtime fork moybyte vendored at this commit, a record only: a board takes a module by its compiled-code format, the f<N> in its name",
+            "url": "https://github.com/moybyte-org/wasm-micro-runtime/tree/afec0be178b2f5ff20870b4413e12705d75762bf"
+          },
+          "wamrc-riscv32": {
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-riscv32"
+          },
+          "wamrc-xtensa": {
+            "sha256": "09f104135d77dc951d6cff4c399ba3f5e8c961037d3e85c02e67ecd546aa5fdc",
+            "url": "https://os.moybyte.com/releases/tools/wamrc-2.4.5-moybyte-5/wamrc-xtensa"
+          },
+          "wasi-sdk": {
+            "sha256": "c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5",
+            "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz",
+            "version": "24.0"
+          },
+          "xtensa-esp-elf": {
+            "note": "the ESP-IDF's toolchain, which compiles the native modules (idf_tools.py installs it by this release)",
+            "url": "https://github.com/espressif/crosstool-NG/releases/tag/esp-14.2.0_20260121",
+            "version": "esp-14.2.0_20260121"
+          }
+        },
+        "native": {
+          "esp32p4": {
+            "name": "main.esp32p4.elf",
+            "unsigned_sha256": "732552ffd2bd6d0008b4256d2988ed631c6d94b487c43231b30dbad65825a8c7",
+            "unsigned_size": 16468
+          },
+          "esp32s3": {
+            "name": "main.esp32s3.elf",
+            "unsigned_sha256": "2a44ee5fb33a9fe8982b6c8df116ffb3cf4d42a875b22069aada8291cf7c7a3a",
+            "unsigned_size": 19936
+          },
+          "gba.esp32p4": {
+            "name": "gba.esp32p4.elf",
+            "unsigned_sha256": "d010c60e65cd4e86b8b88e21619b23451e9c755b54e6b562695f8bd63bcbfde3",
+            "unsigned_size": 803140
+          },
+          "gbc.esp32p4": {
+            "name": "gbc.esp32p4.elf",
+            "unsigned_sha256": "008adbda5eeba4d3de3831d6035baf3ac99dabe8b3d02283957bce55549d4894",
+            "unsigned_size": 197204
+          },
+          "gbc.esp32s3": {
+            "name": "gbc.esp32s3.elf",
+            "unsigned_sha256": "34ad85b140c6920ba8bd229c9d0d0a4ea377087b992c02732d1958e3bacc3754",
+            "unsigned_size": 247568
+          },
+          "gen.esp32p4": {
+            "name": "gen.esp32p4.elf",
+            "unsigned_sha256": "5d79cb1403fb9ebd000fd199a852c56f8d8b572571fd0ccce7d91aa230d084ac",
+            "unsigned_size": 634892
+          },
+          "nes.esp32p4": {
+            "name": "nes.esp32p4.elf",
+            "unsigned_sha256": "ec881698917de68022a84e6ca551926c8f60668defa2bd56479131f485ce3981",
+            "unsigned_size": 261564
+          },
+          "nes.esp32s3": {
+            "name": "nes.esp32s3.elf",
+            "unsigned_sha256": "6a28f9d6c3ae5763269dcb3b111d9e0141225051165c498c4cef4e4b76e6e263",
+            "unsigned_size": 306772
+          },
+          "pce.esp32p4": {
+            "name": "pce.esp32p4.elf",
+            "unsigned_sha256": "ac0fc70952f7219fd6d5c74ebc7965ff2b5ac27093f95f693b25d0b134bb6837",
+            "unsigned_size": 198308
+          },
+          "pce.esp32s3": {
+            "name": "pce.esp32s3.elf",
+            "unsigned_sha256": "c57ed9ec0217bda555c209c5c1a9efa11e365444f8372f9037af5f82648bbc38",
+            "unsigned_size": 243476
+          },
+          "ps1.esp32p4": {
+            "name": "ps1.esp32p4.elf",
+            "unsigned_sha256": "4273466343b8a1ba4ef51c82c452efe96869959af4274be5eb3685b315ed6adc",
+            "unsigned_size": 967188
+          },
+          "sms.esp32p4": {
+            "name": "sms.esp32p4.elf",
+            "unsigned_sha256": "108af8dba17baccbff6dc5e7f1d58e6d83a0c6b9b8e0324e83653987da9ac864",
+            "unsigned_size": 269164
+          },
+          "sms.esp32s3": {
+            "name": "sms.esp32s3.elf",
+            "unsigned_sha256": "f903ddebf0648cb37e8f70921734ed0043f16d682b2c168e93dacebb7591cdab",
+            "unsigned_size": 307484
+          },
+          "snes.esp32p4": {
+            "name": "snes.esp32p4.elf",
+            "unsigned_sha256": "677795e58d38e608fd8ed5bf4c78401b6ca40569b1a9b3988962ffc75ff45b89",
+            "unsigned_size": 464064
+          }
+        }
+      }
+    },
+    {
       "id": "teapot",
       "name": "Jet Teapot",
       "version": 5,
